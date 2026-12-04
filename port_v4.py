@@ -12,20 +12,10 @@ ROOT = Path(__file__).resolve().parent
 sys.path.insert(0, str(ROOT / 'tools'))
 from lib_su import AA_REL, CJK, load_env, save_bundle
 from su_scope import TRANSLATE, is_translatable_leaf, needs_translation
+from v4_database import DATABASE, DISPLAY_BRACKETS, PROTECTED, STAT_CHANGE, safe_pair, translate_stat_change
 
 CATALOG = '6bf99a48f18ebefcfe2ea13a75f4abf1'
 GUID = 'db07cd19e6854c70807c604bb236de95'
-DATABASE = '6a3ab0140c3b400647df52886c717f4a.bundle'
-PROTECTED = re.compile(r'<[^<>\n]+>|\{[^{}\n]+\}|\[[^\[\]\n]{1,130}\]|%\d*\$?[sdf]|\\[nrt]')
-DISPLAY_BRACKETS = {'[资源更宽裕]': '[Easier Resources]', '[资源更紧张]': '[Harder Resources]'}
-STAT_LABELS = {
-    'TV Budget per turn': '电视节目经费/回合',
-    'TV Budget': '电视节目经费',
-    'Personal Wealth': '个人财富',
-    'Stress': '压力',
-}
-STAT_CHANGE_ITEM = r'[+-]\d+ (?:' + '|'.join(map(re.escape, STAT_LABELS)) + ')'
-STAT_CHANGE = re.compile(rf'\[{STAT_CHANGE_ITEM}(?:, {STAT_CHANGE_ITEM})*\]')
 PUNCTUATION = str.maketrans('‘’“”\u00a0', '\'\'"" ')
 DIALOGUE_KEYS = {'Text': ('en', 'Dialogue Text'), 'MenuText': ('Menu Text en', 'Menu Text')}
 RENAMED = {
@@ -60,33 +50,6 @@ DISPLAY = {
 
 def normalized(text):
     return ' '.join(unicodedata.normalize('NFC', text).translate(PUNCTUATION).split())
-
-
-def safe_pair(source, target, *, structured=False):
-    source_markup = PROTECTED.findall(source)
-    target_markup = PROTECTED.findall(target)
-    if target == source or not CJK.search(target) or len(source_markup) != len(target_markup):
-        return False
-    for source_token, target_token in zip(source_markup, target_markup, strict=True):
-        if DISPLAY_BRACKETS.get(target_token, target_token) != DISPLAY_BRACKETS.get(source_token, source_token) and (
-                not STAT_CHANGE.fullmatch(source_token)
-                or translate_stat_change(source_token) != target_token):
-            return False
-    if structured and '|' in source:
-        original_fields = source.split('|')
-        translated_fields = target.split('|')
-        if len(original_fields) != len(translated_fields):
-            return False
-        for original, translated in zip(original_fields, translated_fields, strict=True):
-            if (not original.strip() or original.strip().isascii() and original.strip().isdigit()) and original != translated:
-                return False
-    return True
-
-
-def translate_stat_change(token):
-    for english, chinese in STAT_LABELS.items():
-        token = token.replace(english, chinese)
-    return token.replace(', ', '，')
 
 
 def dump(path, value):

@@ -1,6 +1,26 @@
-$ErrorActionPreference = 'Stop'
-$manifestPath = Join-Path $PSScriptRoot 'patch_manifest.json'
-$manifest = Get-Content -LiteralPath $manifestPath -Raw -Encoding UTF8 | ConvertFrom-Json
+﻿function ToLongPath([string]$Path) {
+    $Path = $Path.Replace('/', '\')
+    if ($Path.StartsWith('\\?\')) { return $Path }
+    if ($Path.StartsWith('\\')) { return '\\?\UNC\' + $Path.Substring(2) }
+    return '\\?\' + $Path
+}
+
+function Test-FileLP([string]$Path) { return [System.IO.File]::Exists((ToLongPath $Path)) }
+
+function Get-HashLP([string]$Path) {
+    $stream = [System.IO.File]::OpenRead((ToLongPath $Path))
+    $sha = [System.Security.Cryptography.SHA256]::Create()
+    try { return ([System.BitConverter]::ToString($sha.ComputeHash($stream)) -replace '-', '') }
+    finally {
+        $sha.Dispose()
+        $stream.Dispose()
+    }
+}
+
+function Copy-FileLP([string]$Source, [string]$Target) {
+    [void][System.IO.Directory]::CreateDirectory((ToLongPath (Split-Path -Parent $Target)))
+    [System.IO.File]::Copy((ToLongPath $Source), (ToLongPath $Target), $true)
+}
 
 function Resolve-GameRoot([string]$ProvidedRoot) {
     if ($ProvidedRoot) { return (Resolve-Path -LiteralPath $ProvidedRoot).Path }
@@ -51,5 +71,15 @@ function Assert-Build([string]$ResolvedGameRoot) {
         if ($state -match '"buildid"\s+"(\d+)"' -and $Matches[1] -ne $manifest.steam_buildid) {
             throw "Steam 已安装 Build $($Matches[1])。此预览只适配 Build $($manifest.steam_buildid)。"
         }
+    }
+}
+
+function Assert-GameClosed([string]$ResolvedGameRoot) {
+    $executable = Join-Path $ResolvedGameRoot 'Suzerain.exe'
+    if (-not (Test-Path -LiteralPath $executable -PathType Leaf)) {
+        throw "找不到 Suzerain.exe。请检查游戏目录 $ResolvedGameRoot"
+    }
+    if (Get-Process -Name Suzerain -ErrorAction SilentlyContinue | Where-Object { $_.Path -eq $executable }) {
+        throw '请退出游戏，再运行汉化安装程序。'
     }
 }

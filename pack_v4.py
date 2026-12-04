@@ -4,15 +4,12 @@ import argparse
 import json
 import re
 import shutil
-import sys
 import tempfile
 import time
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent
-sys.path.insert(0, str(ROOT / 'tools'))
-import su_pack
-from lib_su import AA_REL, lp, sha256_file
+from tools.v4_database import AA_REL, lp, sha256_file
 
 CATALOG_HASH = '6bf99a48f18ebefcfe2ea13a75f4abf1'
 BUILD_GUID = 'db07cd19e6854c70807c604bb236de95'
@@ -26,10 +23,18 @@ param(
     [string]$GameRoot,
     [switch]$Offline
 )
+
+$ErrorActionPreference = 'Stop'
+$manifestPath = Join-Path $PSScriptRoot 'patch_manifest.json'
+$manifest = Get-Content -LiteralPath $manifestPath -Raw -Encoding UTF8 | ConvertFrom-Json
 '''
-CHECK_BAT = (b'@echo off\r\nsetlocal\r\n'
-             b'powershell -NoProfile -ExecutionPolicy Bypass -File "%~dp0check-update.ps1" %*\r\n'
-             b'set EXITCODE=%ERRORLEVEL%\r\npause\r\nexit /b %EXITCODE%\r\n')
+BAT = '''@echo off
+setlocal
+powershell -NoProfile -ExecutionPolicy Bypass -File "%~dp0{script}.ps1" %*
+set "EXITCODE=%ERRORLEVEL%"
+pause
+exit /b %EXITCODE%
+'''
 
 COMMON = r'''
 function Assert-SafeEntry($file) {
@@ -80,8 +85,6 @@ function Replace-Verified([string]$Source, [string]$Target, [string]$ExpectedHas
 
 function Invoke-Exclusive([ScriptBlock]$Operation) {
     $resolvedGameRoot = Resolve-GameRoot -ProvidedRoot $GameRoot
-    $executable = Join-Path $resolvedGameRoot 'Suzerain.exe'
-    if (-not (Test-FileLP $executable)) { throw "Suzerain.exe not found: $resolvedGameRoot" }
     $sha = [System.Security.Cryptography.SHA256]::Create()
     try {
         $pathHash = [System.BitConverter]::ToString($sha.ComputeHash([System.Text.Encoding]::UTF8.GetBytes($resolvedGameRoot.ToUpperInvariant())))
@@ -93,9 +96,7 @@ function Invoke-Exclusive([ScriptBlock]$Operation) {
         try { $held = $lock.WaitOne(0) }
         catch [System.Threading.AbandonedMutexException] { $held = $true }
         if (-not $held) { throw 'Another patch operation is running for this directory.' }
-        if (@(Get-Process -Name Suzerain -ErrorAction SilentlyContinue | Where-Object { $_.Path -eq $executable }).Count) {
-            throw 'Close Suzerain before running this patch operation.'
-        }
+        Assert-GameClosed -ResolvedGameRoot $resolvedGameRoot
         Assert-Build -ResolvedGameRoot $resolvedGameRoot
         $seen = @{}
         foreach ($file in $manifest.files) {
@@ -272,16 +273,15 @@ def payload_files(root):
 
 
 def write_scripts(out):
-    prologue = (SCRIPT_HEADER + '\n' + su_pack.LP_HELPERS
-                + (ROOT / 'tools/v4_preflight.ps1').read_text(encoding='utf-8-sig') + '\n')
+    prologue = SCRIPT_HEADER + '\n' + (ROOT / 'tools/v4_preflight.ps1').read_text(encoding='utf-8-sig') + '\n'
     notice = (ROOT / 'tools/v4_update_notice.ps1').read_text(encoding='utf-8-sig')
-    for name, body, bat in (
-        ('check-update', notice + CHECK, CHECK_BAT),
-        ('install', notice + INSTALL, su_pack.INSTALL_BAT),
-        ('restore', RESTORE, su_pack.RESTORE_BAT),
+    for name, body in (
+        ('check-update', notice + CHECK),
+        ('install', notice + INSTALL),
+        ('restore', RESTORE),
     ):
-        (out / f'{name}.ps1').write_text(su_pack._crlf(prologue + COMMON + body), encoding='utf-8-sig', newline='')
-        (out / f'{name}.bat').write_bytes(bat)
+        (out / f'{name}.ps1').write_text(prologue + COMMON + body, encoding='utf-8-sig', newline='\r\n')
+        (out / f'{name}.bat').write_text(BAT.format(script=name), encoding='ascii', newline='\r\n')
 
 
 def previous_entries(manifest_path):
@@ -355,7 +355,7 @@ def write_pack(game, roots, stage, readme, previous_manifest=None, revision=4):
     }
     (stage / 'patch_manifest.json').write_text(json.dumps(manifest, ensure_ascii=False, indent=2) + '\n', encoding='utf-8-sig')
     write_scripts(stage)
-    su_pack.write_readme(str(stage), readme)
+    (stage / 'README.txt').write_text(readme, encoding='utf-8-sig', newline='\r\n')
     return len(files)
 
 
@@ -388,7 +388,7 @@ def main():
         stage.rename(out)
     print(f'Packaged {count} files: {out}')
     if args.zip:
-        print(su_pack.zip_pack(str(out)))
+        print(shutil.make_archive(str(out), 'zip', root_dir=out.parent, base_dir=out.name))
 
 
 if __name__ == '__main__':

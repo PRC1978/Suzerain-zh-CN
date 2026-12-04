@@ -4,11 +4,13 @@
 
 这版收录了《中立视角》从序章到后续分支的对白和选项，也补了日志、百科、人物档案、报告和节目决策。实机走过一条序章路线，进到了试播。后面的分支还在抽查，地图和部分界面也还有英文。
 
-[下载 R4 源码](https://github.com/PRC1978/Suzerain-zh-CN-Completion/releases/tag/v4.0.0-r4) · [构建说明](docs/V4_PREVIEW.md)
+[下载 R4 一键安装包](https://github.com/PRC1978/Suzerain-zh-CN-Completion/releases/download/v4.0.0-r4/Suzerain_4.0.0_R4_Source_Installer.zip) · [发布页](https://github.com/PRC1978/Suzerain-zh-CN-Completion/releases/tag/v4.0.0-r4)
 
 ## 怎么装
 
-从发布页下载 **Source code (zip)**，解压后按构建说明，用自己的 Steam 游戏文件生成补丁。构建完成后先退出游戏，再双击输出目录里的 `install.bat`。要恢复原版就运行 `restore.bat`。
+先退出游戏，再把 ZIP 完整解压到一个文件夹，双击 **安装汉化.bat**。程序会找到 Steam 游戏目录，从本机原版文件生成补丁，备份后安装。需要 Python 3.10 或更新版本。首次运行如果缺少 UnityPy，程序会在安装包目录里准备。
+
+安装包里只有这一版用到的脚本、译文和说明。生成后的补丁在本机 `out` 目录，里面有恢复原版用的 `restore.bat`。 [安装细节](docs/V4_PREVIEW.md)
 
 Steam 更新了游戏，或者想查有没有新汉化，可以先运行 `check-update.bat`。它会显示本地游戏版本，发现同版本有新版汉化时会给出发布页链接。
 

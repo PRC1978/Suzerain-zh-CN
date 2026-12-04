@@ -6,9 +6,8 @@ import json
 import tempfile
 from pathlib import Path
 
-from pack_v4 import README, verify_game, write_pack
-from port_v4 import AA_REL, DATABASE, ROOT, game_assets_from, load, safe_pair, save_bundle
-from lib_su import sha256_file
+from pack_v4 import README, ROOT, verify_game, write_pack
+from tools.v4_database import AA_REL, DATABASE, game_assets_from, safe_pair, save_bundle, sha256_file
 
 
 TRANSLATIONS = ROOT / 'data' / 'tm' / 'v4_neutral_lens_preview.json'
@@ -16,7 +15,7 @@ TRANSLATIONS = ROOT / 'data' / 'tm' / 'v4_neutral_lens_preview.json'
 
 def build_database(game, output):
     bundle = game / AA_REL / DATABASE
-    plan = load(TRANSLATIONS)
+    plan = json.loads(TRANSLATIONS.read_text(encoding='utf-8-sig'))
     if sha256_file(bundle).lower() != plan['base_sha256']:
         raise ValueError('The game database differs from the supported original Steam database.')
 

@@ -1,4 +1,4 @@
-function Show-PatchUpdate {
+﻿function Show-PatchUpdate {
     if ($Offline) { return }
 
     $repository = 'PRC1978/Suzerain-zh-CN-Completion'
