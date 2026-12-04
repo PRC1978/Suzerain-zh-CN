@@ -2,6 +2,8 @@
 
 # Suzerain 汉化补全计划
 
+**Steam 4.0.0 玩家**可以查看 [《中立视角》R4 源码预览与构建说明](docs/V4_PREVIEW.md)。本页其余说明对应 3.1.0。
+
 **把《Suzerain》里还剩下的英文，一处一处补齐——并且老实告诉你还差哪些。**
 
 ![平台](https://img.shields.io/badge/平台-Windows%20·%20Steam-0078D6)

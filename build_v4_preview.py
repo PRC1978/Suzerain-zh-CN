@@ -1,0 +1,76 @@
+"""Build the source preview's Neutral Lens database and installer from a clean Steam copy."""
+
+import argparse
+import hashlib
+import json
+import tempfile
+from pathlib import Path
+
+from pack_v4 import README, verify_game, write_pack
+from port_v4 import AA_REL, DATABASE, ROOT, game_assets_from, load, safe_pair, save_bundle
+from lib_su import sha256_file
+
+
+TRANSLATIONS = ROOT / 'data' / 'tm' / 'v4_neutral_lens_preview.json'
+
+
+def build_database(game, output):
+    bundle = game / AA_REL / DATABASE
+    plan = load(TRANSLATIONS)
+    if sha256_file(bundle).lower() != plan['base_sha256']:
+        raise ValueError('The game database differs from the supported original Steam database.')
+
+    env, sources = game_assets_from(bundle)
+    applied = 0
+    for name, changes in plan['assets'].items():
+        obj = sources[name]
+        tree = obj.read_typetree()
+        data = json.loads(tree['m_Script'])
+        for index, path, expected, translated in changes:
+            entry = data['items'][index]
+            for key in path[:-1]:
+                entry = entry[key]
+            key = path[-1]
+            source = entry[key]
+            if (hashlib.sha256(source.encode('utf-8')).hexdigest() != expected
+                    or not safe_pair(source, translated, structured=path == ['MenuText'])):
+                raise ValueError(f'Translation failed source or format validation at {name}:{index}:{path}')
+            entry[key] = translated
+            applied += 1
+        tree['m_Script'] = json.dumps(data, ensure_ascii=False, separators=(',', ':'))
+        obj.save_typetree(tree)
+
+    save_bundle(env, output, packer='lz4')
+    _, rebuilt = game_assets_from(output)
+    if rebuilt.keys() != sources.keys():
+        raise ValueError('Rebuilt database index differs from the source.')
+    for name, obj in sources.items():
+        serialized = obj.data if obj.data is not None else obj.get_raw_data()
+        if serialized != rebuilt[name].get_raw_data():
+            raise ValueError(f'Rebuilt data could not be verified at {name}.')
+    return applied
+
+
+def main():
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument('--game', type=Path, required=True, help='Clean Steam 4.0.0 game directory')
+    parser.add_argument('--out', type=Path, required=True, help='New package directory outside the game')
+    args = parser.parse_args()
+    game, output = args.game.resolve(), args.out.resolve()
+    if output.exists() or output.is_relative_to(game):
+        parser.error('Choose a new package directory outside the game.')
+    verify_game(game)
+    output.parent.mkdir(parents=True, exist_ok=True)
+
+    with tempfile.TemporaryDirectory(prefix='.suz-v4-', dir=output.parent) as workspace:
+        workspace = Path(workspace)
+        payload = workspace / 'payload'
+        count = build_database(game, payload / AA_REL / DATABASE)
+        package = workspace / 'package'
+        write_pack(game, [payload], package, README + '\n此预览包仅包含剧情与相关资料文本。\n')
+        package.rename(output)
+    print(f'Verified {count:,} translated fields. Package: {output}')
+
+
+if __name__ == '__main__':
+    main()

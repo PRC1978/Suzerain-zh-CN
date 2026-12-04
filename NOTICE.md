@@ -9,6 +9,7 @@
 ### MIT：代码与工具（见 `LICENSE`）
 
 - `build.py`，`tools/` 里的生成器和校验脚本，`installer/`（安装器），`docs/`，`.github/`
+- Steam 4.0 源码预览的 `build_v4_preview.py`、`pack_v4.py` 与 `port_v4.py` 中的代码
 - `data/` 里的构建数据：`expected_*.json`、`font_source.json`、`stage2_tutorial_bundles.json`、`maplab/tex_locator.json`，以及 `maplab/patch_*.py` 里的坐标、字号、颜色等排版参数
 
 ### CC BY-NC-SA 4.0：译文（见 `LICENSE-TRANSLATIONS.txt`）
@@ -16,6 +17,7 @@
 “译文”指“英文原文 -> 中文”的对照内容：
 
 - `data/tm/` 下的全部文件
+- Steam 4.0 源码预览通过资产位置和原字段指纹定位译文，来源与借用范围见 [4.0 预览说明](docs/V4_PREVIEW.md)。
 - `data/maplab/names_*.py`（地图地名译名），以及 `data/maplab/patch_*.py` 里的 `zh=` 译名
 - `tools/meta_tm.py`、`tools/meta_words.py` 里的对照表（程序内文案、程序内单词）
 - `tools/tut_repaint.py` 里的教程图标签、`tools/map_names.py` 里的地名后缀对照
