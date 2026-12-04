@@ -6,6 +6,8 @@
 
 [下载 R4 一键安装包](https://github.com/PRC1978/Suzerain-zh-CN-Completion/releases/download/v4.0.0-r4/Suzerain_4.0.0_R4_Source_Installer.zip) · [发布页](https://github.com/PRC1978/Suzerain-zh-CN-Completion/releases/tag/v4.0.0-r4)
 
+汉化在这里免费下载。项目译文按 CC BY-NC-SA 4.0 授权。若从其他地方拿到安装包，可先[核对压缩包](docs/V4_PREVIEW.md#核对压缩包)。
+
 ## 怎么装
 
 先退出游戏，再把 ZIP 完整解压到一个文件夹，双击 **安装汉化.bat**。程序会找到 Steam 游戏目录，从本机原版文件生成补丁，备份后安装。需要 Python 3.10 或更新版本。首次运行如果缺少 UnityPy，程序会在安装包目录里准备。

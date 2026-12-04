@@ -15,6 +15,24 @@
 
 生成的目录里有 `check-update.bat` 和 `restore.bat`，可用来查看更新或恢复原版。自动更新检查只显示新版和发布页地址。若安装前已用其他补丁替换过数据库，先用原安装器还原，再运行这一版。
 
+## 核对压缩包
+
+R4 原始 ZIP 的 SHA-256 是 `86815f28fe0b3d80989755f787a9716608ddfe73102f4245b04b40a6c8f537ef`。从其他地方收到压缩包时，可以在解压前用 PowerShell 核对。
+
+```powershell
+Get-FileHash -LiteralPath '.\Suzerain_4.0.0_R4_Source_Installer.zip' -Algorithm SHA256
+```
+
+也可使用从项目仓库取得的校验脚本，一次完成核对、解压和安装。先关闭游戏，指定一个新目录来保留安装器和还原文件。
+
+```powershell
+.\tools\v4_verify_archive.ps1 -ZipPath '.\Suzerain_4.0.0_R4_Source_Installer.zip' -ExtractTo '.\R4-verified' -Install
+```
+
+省略 `-Install` 可以只核对和解压。如果校验失败，脚本立即退出并清理自己创建的临时副本，游戏目录和原始 ZIP 不受影响。请从 [GitHub 发布页](https://github.com/PRC1978/Suzerain-zh-CN-Completion/releases/tag/v4.0.0-r4) 重新下载。
+
+压缩包改名后仍能校验。重新压缩通常会改变压缩包的 SHA-256，即使解压后的文件没有变化。文件完全相同的转载也会通过校验。汉化可以在项目发布页免费下载，译文使用条件见 [许可说明](../NOTICE.md)。
+
 ## 手动构建
 
 1. 在 Windows 准备 Steam 原版游戏目录以及 Python。此文本构建只需要 UnityPy，当前采用 `UnityPy==1.25.4`。
