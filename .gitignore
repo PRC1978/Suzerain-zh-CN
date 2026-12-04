@@ -1,9 +1,11 @@
-# build scratch and outputs: they contain game data and must never be committed
+# Local build output may contain game resources.
 _work/
 out/
 __pycache__/
 *.pyc
 *.bundle
 *.zip
-# the pinned font is a Release asset, not part of the repo (a local copy may sit here for the maintainer)
-assets/fonts/*.ttf
+*.7z
+*.exe
+*.dll
+global-metadata.dat
