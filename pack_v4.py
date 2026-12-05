@@ -332,7 +332,7 @@ def previous_entries(manifest_path):
     return result
 
 
-def write_pack(game, roots, stage, readme, previous_manifest=None, revision=4, patch_version=None):
+def write_pack(game, roots, stage, readme, previous_manifest=None, revision=4, patch_version=None, *, extra_originals=None):
     previous = previous_entries(previous_manifest)
     payloads = {}
     for root in roots:
@@ -351,7 +351,7 @@ def write_pack(game, roots, stage, readme, previous_manifest=None, revision=4, p
 
     files = {}
     for relative, (path, patched_hash) in payloads.items():
-        current_hash = sha256_file(game / relative)
+        current_hash = sha256_file((extra_originals or {}).get(relative, game / relative))
         if Path('GameAssembly.dll') in payloads and relative in NATIVE_ORIGINALS:
             if current_hash != NATIVE_ORIGINALS[relative]:
                 raise ValueError(f'Native source changed or does not match the original: {relative}')

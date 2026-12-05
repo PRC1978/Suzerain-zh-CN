@@ -13,7 +13,7 @@ $ErrorActionPreference = 'Stop'
 $sourceRoot = Split-Path -Parent $PSScriptRoot
 $game = Resolve-GameRoot -ProvidedRoot $GameRoot
 Assert-GameClosed -ResolvedGameRoot $game
-$package = if ($Out) { $Out } else { Join-Path $sourceRoot 'out\Suzerain_CN_0.5.6' }
+$package = if ($Out) { $Out } else { Join-Path $sourceRoot 'out\Suzerain_CN_0.5.7' }
 if ($Restore -and $BuildOnly) { throw '安装构建和还原需要分别运行。' }
 
 if ($Restore) {
@@ -72,6 +72,10 @@ raise SystemExit(0 if available else 1)
     Write-Host '正在用本机游戏文件生成简体中文补丁。'
     $buildArgs = @('--game', $game, '--out', $package)
     if ($PreviousManifest) { $buildArgs += @('--previous-manifest', $PreviousManifest) }
+    if ($BuildOnly) {
+        $sceneSource = Resolve-GameRoot -ProvidedRoot $env:SUZERAIN_GAME_ROOT
+        $buildArgs += @('--scene-source', $sceneSource)
+    }
     & $python -X utf8 (Join-Path $sourceRoot 'build_v4_preview.py') @buildArgs
     if ($LASTEXITCODE -ne 0) {
         throw '构建失败。此预览需要原版游戏文件。若已安装旧汉化，请先使用旧安装器还原。'

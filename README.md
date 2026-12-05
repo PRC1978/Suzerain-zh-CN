@@ -1,10 +1,10 @@
 # Suzerain 简体中文补丁
 
-汉化补丁 **0.5.6** 适用于 **Windows Steam 4.0.0（Build 27088448）**。
+汉化补丁 **0.5.7** 适用于 **Windows Steam 4.0.0（Build 27088448）**。
 
-这版恢复此前版本中已翻译的界面、地图地点和百科文本，校订了人物传记、国家与组织条目，并补译了随剧情变化的联盟成员名单。旧《里齐亚》存档不在适配范围内。
+这版恢复了启动警告、设置和游戏内窗口的场景译文，沿用此前的剧情、地图地点及百科汉化。旧《里齐亚》存档不在适配范围内。
 
-[下载 Suzerain-Zh-CN.cmd](https://github.com/PRC1978/Suzerain-zh-CN/releases/download/v0.5.6/Suzerain-Zh-CN.cmd) · [0.5.6 发布说明](https://github.com/PRC1978/Suzerain-zh-CN/releases/tag/v0.5.6)
+[下载 Suzerain-Zh-CN.cmd](https://github.com/PRC1978/Suzerain-zh-CN/releases/download/v0.5.7/Suzerain-Zh-CN.cmd) · [0.5.7 发布说明](https://github.com/PRC1978/Suzerain-zh-CN/releases/tag/v0.5.7)
 
 汉化在这里免费提供。项目译文按 CC BY-NC-SA 4.0 授权。
 
