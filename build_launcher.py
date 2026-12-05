@@ -30,7 +30,7 @@ def main():
     script = f"$legacy = '{manifest}' | ConvertFrom-Json\n"
     script += preflight + '\n' + COMMON + '\n'
     script += 'function Restore-LegacyPatch {\n' + RESTORE + '\n}\n'
-    script += launcher + "\ntry { Invoke-Launcher } catch { Write-Host $_.Exception.Message -ForegroundColor Red; exit 1 }\n"
+    script += launcher + "\ntry { Invoke-Launcher } catch { Write-Host ('操作失败：' + $_.Exception.Message) -ForegroundColor Red; exit 1 }\n"
     args.out.parent.mkdir(parents=True, exist_ok=True)
     with args.out.open('x', encoding='utf-8', newline='\r\n') as stream:
         stream.write(CMD + script)

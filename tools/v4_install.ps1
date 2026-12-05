@@ -13,7 +13,7 @@ $ErrorActionPreference = 'Stop'
 $sourceRoot = Split-Path -Parent $PSScriptRoot
 $game = Resolve-GameRoot -ProvidedRoot $GameRoot
 Assert-GameClosed -ResolvedGameRoot $game
-$package = if ($Out) { $Out } else { Join-Path $sourceRoot 'out\Suzerain_CN_0.5.3' }
+$package = if ($Out) { $Out } else { Join-Path $sourceRoot 'out\Suzerain_CN_0.5.5' }
 if ($Restore -and $BuildOnly) { throw '安装构建和还原需要分别运行。' }
 
 if ($Restore) {
