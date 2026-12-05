@@ -27,6 +27,12 @@ DISPLAY_BRACKETS = {
     '[把水递给她。]': '[Pass her the water.]',
     '[收视率下降]': '[Ratings down]',
     '[收视率上升]': '[Ratings up]',
+    '[完全跳过这个话题。]': '[Skip the topic entirely.]',
+    '[分手]': '[Breakup]',
+    '[透露工作条件]': '[Reveal Working Conditions]',
+    '[不透露工作条件]': "[Don't Reveal Working Conditions]",
+    '[把香水送给雷娜塔]': '[Give Renata perfume]',
+    '[坐回去。]': '[Sit back down.]',
 }
 STAT_LABELS = {
     'TV Budget per turn': '电视节目经费/回合',
@@ -50,6 +56,8 @@ def safe_pair(source, target, *, structured=False):
     if target == source or not CJK.search(target) or len(source_markup) != len(target_markup):
         return False
     for source_token, target_token in zip(source_markup, target_markup, strict=True):
+        if source_token == '[Off-script]' and target_token == '[脱稿]':
+            continue
         if DISPLAY_BRACKETS.get(target_token, target_token) != DISPLAY_BRACKETS.get(source_token, source_token) and (
                 not STAT_CHANGE.fullmatch(source_token)
                 or translate_stat_change(source_token) != target_token):

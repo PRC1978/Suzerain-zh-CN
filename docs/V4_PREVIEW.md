@@ -1,23 +1,23 @@
 # Suzerain 4.0 简体中文补丁
 
-汉化 0.5.3 适用于 Windows Steam 4.0.0，Build ID **27088448**，游戏内显示 Build 215。
+汉化 0.5.4 适用于 Windows Steam 4.0.0，Build ID **27088448**，游戏内显示 Build 215。
 
 ## 安装与还原
 
-1. 退出游戏，下载并双击 [Suzerain-Zh-CN.cmd](https://github.com/PRC1978/Suzerain-zh-CN/releases/download/v0.5.3/Suzerain-Zh-CN.cmd)。
+1. 退出游戏，下载并双击 [Suzerain-Zh-CN.cmd](https://github.com/PRC1978/Suzerain-zh-CN/releases/download/v0.5.4/Suzerain-Zh-CN.cmd)。
 2. 输入 `1` 安装或更新。程序从 GitHub 获取适配当前 Steam Build 的最新正式版源码，用本机游戏文件生成汉化，校验并备份后安装。需要联网和 Python 3.10 或更新版本。
 3. 输入 `2` 还原 Steam 原版，可以离线运行。需要保留游戏目录的 `_patch_backup`。
 4. 输入 `3` 直接退出。
 
-已装 0.5.0 至 0.5.2 的玩家可以直接选 `1` 更新。安装过 R4 或其他汉化时，先用对应的安装器还原。Steam 更新到新的 Build 后，安装器会在确认适配前停止。
+已装 0.5.0 至 0.5.3 的玩家可以直接选 `1` 更新。安装过 R4 或其他汉化时，先用对应的安装器还原。Steam 更新到新的 Build 后，安装器会在确认适配前停止。
 
-当前版本包含《中立视角》对白与资料校订、收藏和设置等界面补译，以及少量索德兰和里齐亚文本。地图贴图尚未纳入。旧《里齐亚》存档不在适配范围内。
+当前版本包含《中立视角》对白与资料校订、收藏和设置等界面补译，以及恢复的索德兰和里齐亚文本。地图地点名称和说明随补丁安装。地图贴图尚未纳入。旧《里齐亚》存档不在适配范围内。
 
 ## 手动构建
 
 ```powershell
 python -m pip install UnityPy==1.25.4 pefile==2024.8.26
-python build_v4_preview.py --game 'D:\SteamLibrary\steamapps\common\Suzerain' --out 'out\Suzerain_CN_0.5.3'
+python build_v4_preview.py --game 'D:\SteamLibrary\steamapps\common\Suzerain' --out 'out\Suzerain_CN_0.5.4'
 ```
 
 需要指定路径时可运行 `install.bat -GameRoot 'D:\SteamLibrary\steamapps\common\Suzerain'`。加 `-Offline` 可跳过在线检查。

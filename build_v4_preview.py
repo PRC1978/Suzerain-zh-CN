@@ -13,8 +13,8 @@ from tools.v4_database import AA_REL, DATABASE, game_assets_from, safe_pair, sav
 
 
 TRANSLATIONS = ROOT / 'data' / 'tm' / 'v4_neutral_lens_preview.json'
-PATCH_VERSION = '0.5.3'
-PATCH_REVISION = 8
+PATCH_VERSION = '0.5.4'
+PATCH_REVISION = 9
 
 
 def build_database(game, output):
@@ -25,6 +25,9 @@ def build_database(game, output):
 
     env, sources = game_assets_from(bundle)
     applied = 0
+    codex_aliases = plan.get('codex_keyword_aliases', [])
+    if codex_aliases and 'CodexEntryData' not in plan['assets']:
+        raise ValueError('Codex keyword aliases require a CodexEntryData translation plan.')
     for name, changes in plan['assets'].items():
         obj = sources[name]
         tree = obj.read_typetree()
@@ -40,6 +43,15 @@ def build_database(game, output):
                 raise ValueError(f'Translation failed source or format validation at {name}:{index}:{path}')
             entry[key] = translated
             applied += 1
+        if name == 'CodexEntryData':
+            for index, expected_id, aliases in codex_aliases:
+                entry = data['items'][index]
+                if entry['Id'] != expected_id:
+                    raise ValueError(f'Codex keyword target changed at row {index}.')
+                keywords = entry['CodexEntryProperties']['Keywords']
+                for alias in aliases:
+                    if alias not in keywords:
+                        keywords.append(alias)
         tree['m_Script'] = json.dumps(data, ensure_ascii=False, separators=(',', ':'))
         obj.save_typetree(tree)
 
