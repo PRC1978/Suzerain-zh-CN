@@ -1,4 +1,4 @@
-"""Package the R4 installer source without game files or legacy patch tooling."""
+"""Package the Windows installer source and translation data."""
 
 import argparse
 from pathlib import Path
@@ -13,6 +13,9 @@ MEMBERS = (
     'LICENSE',
     'LICENSE-TRANSLATIONS.txt',
     'build_v4_preview.py',
+    'build_native_ui.py',
+    'native_literals.json',
+    'requirements-native.txt',
     'pack_v4.py',
     'tools/v4_database.py',
     'tools/v4_install.ps1',

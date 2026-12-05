@@ -10,7 +10,7 @@ $ErrorActionPreference = 'Stop'
 $sourceRoot = Split-Path -Parent $PSScriptRoot
 $game = Resolve-GameRoot -ProvidedRoot $GameRoot
 Assert-GameClosed -ResolvedGameRoot $game
-$package = Join-Path $sourceRoot 'out\Suzerain_CN_4.0.0_R4_Text'
+$package = Join-Path $sourceRoot 'out\Suzerain_CN_4.0.0_R5'
 
 if ($Restore) {
     $restoreScript = Join-Path $package 'restore.ps1'
@@ -38,30 +38,30 @@ if (-not (Test-Path -LiteralPath $installScript -PathType Leaf)) {
     }
     if (-not (Test-Path -LiteralPath $python -PathType Leaf)) { throw 'Python 路径无效。' }
 
-    $checkUnity = @'
+    $checkDependencies = @'
 from importlib.metadata import PackageNotFoundError, version
 try:
-    available = version('UnityPy') == '1.25.4'
+    available = version('UnityPy') == '1.25.4' and version('pefile') == '2024.8.26'
 except PackageNotFoundError:
     available = False
 raise SystemExit(0 if available else 1)
 '@
-    & $python -I -c $checkUnity 2>$null
+    & $python -I -c $checkDependencies 2>$null
     if ($LASTEXITCODE -ne 0) {
         $venv = Join-Path $sourceRoot '_work\v4-python'
         $venvPython = Join-Path $venv 'Scripts\python.exe'
         if (-not (Test-Path -LiteralPath $venvPython -PathType Leaf)) {
-            if ($Offline) { throw '离线安装需要本机已安装 UnityPy 1.25.4。' }
+            if ($Offline) { throw '离线安装需要本机已安装 UnityPy 1.25.4 和 pefile 2024.8.26。' }
             & $python -m venv $venv
             if ($LASTEXITCODE -ne 0) { throw '无法创建补丁专用的 Python 环境。' }
         }
         $python = $venvPython
-        & $python -I -c $checkUnity 2>$null
+        & $python -I -c $checkDependencies 2>$null
         if ($LASTEXITCODE -ne 0) {
-            if ($Offline) { throw '离线安装需要本机已安装 UnityPy 1.25.4。' }
-            Write-Host '首次运行，正在准备补丁所需的 UnityPy。'
-            & $python -m pip --isolated --disable-pip-version-check install --index-url https://pypi.org/simple 'UnityPy==1.25.4'
-            if ($LASTEXITCODE -ne 0) { throw 'UnityPy 安装失败，请检查网络和 Python 版本。' }
+            if ($Offline) { throw '离线安装需要本机已安装 UnityPy 1.25.4 和 pefile 2024.8.26。' }
+            Write-Host '首次运行，正在准备补丁所需的 UnityPy 和 pefile。'
+            & $python -m pip --isolated --disable-pip-version-check install --index-url https://pypi.org/simple 'UnityPy==1.25.4' 'pefile==2024.8.26'
+            if ($LASTEXITCODE -ne 0) { throw '补丁依赖安装失败，请检查网络和 Python 版本。' }
         }
     }
 

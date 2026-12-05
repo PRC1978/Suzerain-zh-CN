@@ -3,6 +3,8 @@
 import argparse
 import hashlib
 import json
+import subprocess
+import sys
 import tempfile
 from pathlib import Path
 
@@ -65,8 +67,11 @@ def main():
         workspace = Path(workspace)
         payload = workspace / 'payload'
         count = build_database(game, payload / AA_REL / DATABASE)
+        native = workspace / 'native'
+        subprocess.run([sys.executable, '-I', str(ROOT / 'build_native_ui.py'),
+                        '--game', str(game), '--out', str(native)], check=True)
         package = workspace / 'package'
-        write_pack(game, [payload], package, README + '\n此预览包仅包含剧情与相关资料文本。\n')
+        write_pack(game, [payload, native], package, README + '\n此预览包包含剧情、资料与原生界面汉化。\n', revision=5)
         package.rename(output)
     print(f'Verified {count:,} translated fields. Package: {output}')
 

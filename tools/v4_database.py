@@ -9,7 +9,17 @@ AA_REL = r'Suzerain_Data\StreamingAssets\aa\StandaloneWindows64'
 DATABASE = '6a3ab0140c3b400647df52886c717f4a.bundle'
 CJK = re.compile(r'[\u4e00-\u9fff]')
 PROTECTED = re.compile(r'<[^<>\n]+>|\{[^{}\n]+\}|\[[^\[\]\n]{1,130}\]|%\d*\$?[sdf]|\\[nrt]')
-DISPLAY_BRACKETS = {'[资源更宽裕]': '[Easier Resources]', '[资源更紧张]': '[Harder Resources]'}
+DISPLAY_BRACKETS = {
+    '[资源更宽裕]': '[Easier Resources]',
+    '[资源更紧张]': '[Harder Resources]',
+    '[若已扩充边防部队，则无需花费]': '[No Cost if Expanded Border Guards]',
+    '[展示烟盒。]': '[Show the pack of cigarettes.]',
+    '[展示沙丁鱼罐头。]': '[Show the tin of sardines.]',
+    '[展示烟盒]': '[Show the pack of cigarettes]',
+    '[展示内罗辛药瓶]': '[Show the bottle of Nerocyne]',
+    '[展示沙丁鱼罐头]': '[Show the tin of sardines]',
+    '[展示糖果盒]': '[Show the box of confections]',
+}
 STAT_LABELS = {
     'TV Budget per turn': '电视节目经费/回合',
     'TV Budget': '电视节目经费',

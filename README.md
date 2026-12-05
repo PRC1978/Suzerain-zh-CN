@@ -1,18 +1,20 @@
 # Suzerain 简体中文补丁
 
-目前发布的是《中立视角》R4 文本预览，适用于 **Windows Steam 4.0.0（Build 27088448）**。
+R5 适用于 **Windows Steam 4.0.0（Build 27088448）**。
 
-这版收录了《中立视角》从序章到后续分支的对白和选项，也补了日志、百科、人物档案、报告和节目决策。实机走过一条序章路线，进到了试播。后面的分支还在抽查，地图和部分界面也还有英文。
+这版修正了《中立视角》的对白错位、报道漏句和部分用词，也补上若干游戏界面和确认框的中文。索德兰和《里齐亚》包含本轮核实的补译条目。旧《里齐亚》存档不在适配范围内。
 
-[下载 R4 一键安装包](https://github.com/PRC1978/Suzerain-zh-CN-Completion/releases/download/v4.0.0-r4/Suzerain_4.0.0_R4_Source_Installer.zip) · [发布页](https://github.com/PRC1978/Suzerain-zh-CN-Completion/releases/tag/v4.0.0-r4)
+[R5 发布说明](https://github.com/PRC1978/Suzerain-zh-CN-Completion/releases/tag/v4.0.0-r5)
 
-汉化在这里免费下载。项目译文按 CC BY-NC-SA 4.0 授权。若从其他地方拿到安装包，可先[核对压缩包](docs/V4_PREVIEW.md#核对压缩包)。
+汉化在这里免费提供。项目译文按 CC BY-NC-SA 4.0 授权。
 
 ## 怎么装
 
-先退出游戏，再把 ZIP 完整解压到一个文件夹，双击 **安装汉化.bat**。程序会找到 Steam 游戏目录，从本机原版文件生成补丁，备份后安装。需要 Python 3.10 或更新版本。首次运行如果缺少 UnityPy，程序会在安装包目录里准备。
+先退出游戏，再取得 [R5 仓库源码](docs/V4_PREVIEW.md#安装与还原)，双击 **安装汉化.bat**。程序会找到 Steam 游戏目录，从本机原版文件生成补丁，备份后安装。需要 Python 3.10 或更新版本。首次运行会在仓库目录里准备所需依赖。
 
-安装包里只有这一版用到的脚本、译文和说明。生成后的补丁在本机 `out` 目录，里面有恢复原版用的 `restore.bat`。 [安装细节](docs/V4_PREVIEW.md)
+装过 R4 或其他汉化的话，先用原安装器还原，再运行 R5。
+
+仓库里有脚本、译文和说明。补丁在本机 `out` 目录生成，里面有恢复原版用的 `restore.bat`。 [安装细节](docs/V4_PREVIEW.md)
 
 Steam 更新了游戏，或者想查有没有新汉化，可以先运行 `check-update.bat`。它会显示本地游戏版本，发现同版本有新版汉化时会给出发布页链接。
 

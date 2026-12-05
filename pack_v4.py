@@ -17,7 +17,11 @@ APP_ID = '1207650'
 BUILD_ID = '27088448'
 VARIANT = 'zh-cn-v4'
 AA = Path(AA_REL).parent
-EXTRA_PAYLOADS = (AA / 'catalog.bin', Path(r'Suzerain_Data\il2cpp_data\Metadata\global-metadata.dat'))
+EXTRA_PAYLOADS = (Path('GameAssembly.dll'), AA / 'catalog.bin', Path(r'Suzerain_Data\il2cpp_data\Metadata\global-metadata.dat'))
+NATIVE_ORIGINALS = {
+    Path('GameAssembly.dll'): '4745FA0065ED963145CF2D5C6993ADAE22B955638F8729C96ACC125BEB249139',
+    Path(r'Suzerain_Data\il2cpp_data\Metadata\global-metadata.dat'): 'FB89304ED9D19CC9CEA60F9487AA5228CB53837964E0BB81D8051382BE506722',
+}
 SCRIPT_HEADER = '''[CmdletBinding()]
 param(
     [string]$GameRoot,
@@ -40,6 +44,7 @@ COMMON = r'''
 function Assert-SafeEntry($file) {
     $p = [string]$file.relative_path
     if ($p -notmatch '^Suzerain_Data\\StreamingAssets\\aa\\StandaloneWindows64\\[a-f0-9]{32}\.bundle$' -and
+        $p -ne 'GameAssembly.dll' -and
         $p -ne 'Suzerain_Data\StreamingAssets\aa\catalog.bin' -and
         $p -ne 'Suzerain_Data\il2cpp_data\Metadata\global-metadata.dat') {
         throw "Unexpected payload path: $p"
@@ -325,6 +330,9 @@ def write_pack(game, roots, stage, readme, previous_manifest=None, revision=4):
     files = {}
     for relative, (path, patched_hash) in payloads.items():
         current_hash = sha256_file(game / relative)
+        if Path('GameAssembly.dll') in payloads and relative in NATIVE_ORIGINALS:
+            if current_hash != NATIVE_ORIGINALS[relative]:
+                raise ValueError(f'Native source changed or does not match the original: {relative}')
         prior = previous.get(relative)
         original_hash = prior['original_sha256'].upper() if prior else current_hash
         previous_hash = prior['patched_sha256'].upper() if prior else original_hash
