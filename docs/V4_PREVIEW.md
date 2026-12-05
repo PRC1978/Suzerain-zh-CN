@@ -1,16 +1,16 @@
 # Suzerain 4.0 简体中文补丁
 
-汉化 0.5.5 适用于 Windows Steam 4.0.0，Build ID **27088448**，游戏内显示 Build 215。
+汉化 0.5.6 适用于 Windows Steam 4.0.0，Build ID **27088448**，游戏内显示 Build 215。
 
 ## 安装与还原
 
-1. 退出游戏，下载并双击 [Suzerain-Zh-CN.cmd](https://github.com/PRC1978/Suzerain-zh-CN/releases/download/v0.5.5/Suzerain-Zh-CN.cmd)。
+1. 退出游戏，下载并双击 [Suzerain-Zh-CN.cmd](https://github.com/PRC1978/Suzerain-zh-CN/releases/download/v0.5.6/Suzerain-Zh-CN.cmd)。
 2. 输入 `1` 安装或更新。程序从 GitHub 获取适配当前 Steam Build 的最新正式版源码，用本机游戏文件生成汉化，校验并备份后安装。需要联网和 Python 3.10 或更新版本。
-3. 输入 `2` 还原 Steam 原版，可以离线运行。需要保留游戏目录的 `_patch_backup`。
+3. 输入 `2` 还原 Steam 原版，可以离线运行。安装器会确认原版备份的哈希，再把现有文件保存到 `_patch_backup\before_restore_*` 后还原。
 4. 输入 `3` 直接退出。
 5. 输入 `4` 安装或更新，优先用 GHFast 下载源码。线路失败时切回 GitHub 直连。每个文件根据 GitHub 发布提交校验后才会用于构建。
 
-已装 0.5.0 至 0.5.4 的玩家可以用新版安装器更新。如果提示游戏文件校验失败，请先用原补丁还原，或在 Steam 验证游戏文件完整性后再安装。
+已装 0.5.0 至 0.5.5 的玩家可以用新版安装器更新。如果提示游戏文件校验失败，先用新版安装器选 `2` 还原，再选 `1` 或 `4` 安装。缺少校验通过的原版备份时，可以在 Steam 验证游戏文件完整性。
 
 当前版本包含《中立视角》对白与资料校订、收藏和设置等界面补译，以及恢复的索德兰和里齐亚文本。地图地点名称和说明随补丁安装。地图贴图尚未纳入。旧《里齐亚》存档不在适配范围内。
 
@@ -18,7 +18,7 @@
 
 ```powershell
 python -m pip install UnityPy==1.25.4 pefile==2024.8.26
-python build_v4_preview.py --game 'D:\SteamLibrary\steamapps\common\Suzerain' --out 'out\Suzerain_CN_0.5.5'
+python build_v4_preview.py --game 'D:\SteamLibrary\steamapps\common\Suzerain' --out 'out\Suzerain_CN_0.5.6'
 ```
 
 需要指定路径时可运行 `install.bat -GameRoot 'D:\SteamLibrary\steamapps\common\Suzerain'`。加 `-Offline` 可跳过在线检查。

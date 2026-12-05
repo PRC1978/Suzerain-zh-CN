@@ -216,22 +216,44 @@ Invoke-Exclusive {
         if (-not (Test-FileLP $target)) { throw "Missing target game file: $target" }
         $current = Get-HashLP $target
         if ($current -eq $file.original_sha256) { continue }
-        if ($current -ne $file.patched_sha256 -and $current -ne $file.previous_sha256) {
-            throw "Unexpected game file hash: $target"
-        }
         $source = Find-OriginalBackup $file $backups
         if (-not $source) { throw "Missing verified original backup: $target" }
         $filesToRestore.Add([pscustomobject]@{
+            RelativePath = $file.relative_path
             Target = $target
             Source = $source
             Original = $file.original_sha256
             Current = $current
         })
     }
-    foreach ($entry in $filesToRestore) {
-        Replace-Verified $entry.Source $entry.Target $entry.Original $entry.Current
-        if ((Get-HashLP $entry.Target) -ne $entry.Original) { throw "Restored file hash mismatch: $($entry.Target)" }
-        Write-Host "[Restored] $($entry.Target)"
+    if ($filesToRestore.Count -gt 0) {
+        $backup = Join-Path $resolvedGameRoot ('_patch_backup\before_restore_' + [Guid]::NewGuid().ToString('N'))
+        foreach ($entry in $filesToRestore) {
+            $saved = Join-Path $backup $entry.RelativePath
+            Copy-FileLP $entry.Target $saved
+            if ((Get-HashLP $saved) -ne $entry.Current) { throw "Backup verification failed: $saved" }
+        }
+        Write-Host "已保留还原前的文件：$backup"
+        $changed = New-Object System.Collections.Generic.List[object]
+        try {
+            foreach ($entry in $filesToRestore) {
+                Replace-Verified $entry.Source $entry.Target $entry.Original $entry.Current
+                $changed.Add($entry)
+                if ((Get-HashLP $entry.Target) -ne $entry.Original) { throw "Restored file hash mismatch: $($entry.Target)" }
+                Write-Host "[Restored] $($entry.Target)"
+            }
+        }
+        catch {
+            $failure = $_
+            for ($i = $changed.Count - 1; $i -ge 0; $i--) {
+                $entry = $changed[$i]
+                try {
+                    Replace-Verified (Join-Path $backup $entry.RelativePath) $entry.Target $entry.Current $entry.Original
+                }
+                catch { Write-Warning "还原回滚失败：$($entry.Target)。还原前的文件保存在 $backup。" }
+            }
+            throw $failure
+        }
     }
     Write-Host "Restore completed ($($filesToRestore.Count) file(s) restored)."
 }

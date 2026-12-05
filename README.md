@@ -1,10 +1,10 @@
 # Suzerain 简体中文补丁
 
-汉化补丁 **0.5.5** 适用于 **Windows Steam 4.0.0（Build 27088448）**。
+汉化补丁 **0.5.6** 适用于 **Windows Steam 4.0.0（Build 27088448）**。
 
 这版恢复此前版本中已翻译的界面、地图地点和百科文本，校订了人物传记、国家与组织条目，并补译了随剧情变化的联盟成员名单。旧《里齐亚》存档不在适配范围内。
 
-[下载 Suzerain-Zh-CN.cmd](https://github.com/PRC1978/Suzerain-zh-CN/releases/download/v0.5.5/Suzerain-Zh-CN.cmd) · [0.5.5 发布说明](https://github.com/PRC1978/Suzerain-zh-CN/releases/tag/v0.5.5)
+[下载 Suzerain-Zh-CN.cmd](https://github.com/PRC1978/Suzerain-zh-CN/releases/download/v0.5.6/Suzerain-Zh-CN.cmd) · [0.5.6 发布说明](https://github.com/PRC1978/Suzerain-zh-CN/releases/tag/v0.5.6)
 
 汉化在这里免费提供。项目译文按 CC BY-NC-SA 4.0 授权。
 
@@ -13,11 +13,11 @@
 先退出游戏，再双击下载的 **Suzerain-Zh-CN.cmd**。
 
 - **1　安装/更新**。检查游戏版本，获取兼容的最新正式版，在本机生成并安装汉化。需要联网及 Python 3.10 或更新版本。
-- **2　还原原版**。用之前保存的原版备份还原，可以离线运行。
+- **2　还原原版**。先保存现有文件，再用校验通过的原版备份还原，可以离线运行。
 - **3　退出**。关闭安装器。
 - **4　安装/更新（大陆加速）**。优先从加速线路下载。进度条显示百分比和下载量。
 
-请下载新版安装器来使用加速和进度条。装过 R4 或其他汉化的话，先用对应的安装器还原。请保留游戏目录里的 `_patch_backup`。 [安装细节](docs/V4_PREVIEW.md)
+请重新下载新版安装器来使用修复后的还原功能。请保留游戏目录里的 `_patch_backup`。 [安装细节](docs/V4_PREVIEW.md)
 
 如果你玩的还是 **3.1.0 Build 175**，请用 [原项目的 3.1.0 安装说明](https://github.com/UCAS-ZTC/Suzerain-zh-CN-Completion#安装与还原)。
 

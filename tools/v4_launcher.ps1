@@ -169,8 +169,7 @@ function Invoke-Launcher {
         $cached = Get-CachedPackage $cache
         if ($cached) { $manifest = $cached.Data }
         if ($choice -eq '2') {
-            if ($cached) { & (Join-Path $cached.Folder 'restore.ps1') -GameRoot $GameRoot -Offline }
-            else { Restore-LegacyPatch }
+            Restore-FromBackup
             Write-Host '还原成功。'
             return
         }
