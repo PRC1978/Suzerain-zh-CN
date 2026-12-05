@@ -19,6 +19,8 @@ DISPLAY_BRACKETS = {
     '[展示内罗辛药瓶]': '[Show the bottle of Nerocyne]',
     '[展示沙丁鱼罐头]': '[Show the tin of sardines]',
     '[展示糖果盒]': '[Show the box of confections]',
+    '[开玩笑]': '[Kidding]',
+    '[脱稿]': '[Off-Script]',
 }
 STAT_LABELS = {
     'TV Budget per turn': '电视节目经费/回合',

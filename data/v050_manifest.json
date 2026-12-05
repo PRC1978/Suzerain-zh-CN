@@ -1,0 +1,28 @@
+{
+  "release_name": "Suzerain 4.0.0 简体中文补丁",
+  "variant": "zh-cn-v4",
+  "game_version": "4.0.0",
+  "patch_revision": 5,
+  "steam_appid": "1207650",
+  "steam_buildid": "27088448",
+  "catalog_hash": "6bf99a48f18ebefcfe2ea13a75f4abf1",
+  "build_guid": "db07cd19e6854c70807c604bb236de95",
+  "files": [
+    {
+      "relative_path": "GameAssembly.dll",
+      "original_sha256": "4745FA0065ED963145CF2D5C6993ADAE22B955638F8729C96ACC125BEB249139",
+      "patched_sha256": "6ECF663B829AF945BDE3BCA93A47845364AF5B8091DA2CE39F507486537523F7"
+    },
+    {
+      "relative_path": "Suzerain_Data\\il2cpp_data\\Metadata\\global-metadata.dat",
+      "original_sha256": "FB89304ED9D19CC9CEA60F9487AA5228CB53837964E0BB81D8051382BE506722",
+      "patched_sha256": "1A89AC3577275013A48FD3C3B6DC19EE243136294EB49AA87CB62E69D43620E9"
+    },
+    {
+      "relative_path": "Suzerain_Data\\StreamingAssets\\aa\\StandaloneWindows64\\6a3ab0140c3b400647df52886c717f4a.bundle",
+      "original_sha256": "3331F3682ABBBFB26D0EA55A6D046AE1481157EF360871A98F21E58B3A23A631",
+      "patched_sha256": "B4BA2E25AD6F17C6F85A3B3EF0FABA64228209FCA1566D9399DCF5F919FD0F7E"
+    }
+  ],
+  "patch_version": "0.5.0"
+}

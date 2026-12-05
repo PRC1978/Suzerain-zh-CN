@@ -13,7 +13,8 @@ from tools.v4_database import AA_REL, DATABASE, game_assets_from, safe_pair, sav
 
 
 TRANSLATIONS = ROOT / 'data' / 'tm' / 'v4_neutral_lens_preview.json'
-PATCH_VERSION = '0.5.0'
+PATCH_VERSION = '0.5.1'
+PATCH_REVISION = 6
 
 
 def build_database(game, output):
@@ -57,6 +58,7 @@ def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument('--game', type=Path, required=True, help='Clean Steam 4.0.0 game directory')
     parser.add_argument('--out', type=Path, required=True, help='New package directory outside the game')
+    parser.add_argument('--previous-manifest', type=Path, help='Verified manifest of the installed patch')
     args = parser.parse_args()
     game, output = args.game.resolve(), args.out.resolve()
     if output.exists() or output.is_relative_to(game):
@@ -73,7 +75,7 @@ def main():
                         '--game', str(game), '--out', str(native)], check=True)
         package = workspace / 'package'
         write_pack(game, [payload, native], package, README + '\n此版本包含剧情、资料与原生界面汉化。\n',
-                   revision=5, patch_version=PATCH_VERSION)
+                   previous_manifest=args.previous_manifest, revision=PATCH_REVISION, patch_version=PATCH_VERSION)
         package.rename(output)
     print(f'Verified {count:,} translated fields. Package: {output}')
 
