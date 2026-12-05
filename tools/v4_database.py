@@ -21,6 +21,12 @@ DISPLAY_BRACKETS = {
     '[展示糖果盒]': '[Show the box of confections]',
     '[开玩笑]': '[Kidding]',
     '[脱稿]': '[Off-Script]',
+    '[展示照片。]': '[Show the photograph.]',
+    '[不提停职一事]': "[Don't Reveal Suspension]",
+    '[请她搬来同住]': '[Ask her to move in]',
+    '[把水递给她。]': '[Pass her the water.]',
+    '[收视率下降]': '[Ratings down]',
+    '[收视率上升]': '[Ratings up]',
 }
 STAT_LABELS = {
     'TV Budget per turn': '电视节目经费/回合',

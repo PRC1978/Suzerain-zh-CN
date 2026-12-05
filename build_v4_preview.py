@@ -13,8 +13,8 @@ from tools.v4_database import AA_REL, DATABASE, game_assets_from, safe_pair, sav
 
 
 TRANSLATIONS = ROOT / 'data' / 'tm' / 'v4_neutral_lens_preview.json'
-PATCH_VERSION = '0.5.2'
-PATCH_REVISION = 7
+PATCH_VERSION = '0.5.3'
+PATCH_REVISION = 8
 
 
 def build_database(game, output):

@@ -1,10 +1,10 @@
 # Suzerain 简体中文补丁
 
-汉化补丁 **0.5.2** 适用于 **Windows Steam 4.0.0（Build 27088448）**。
+汉化补丁 **0.5.3** 适用于 **Windows Steam 4.0.0（Build 27088448）**。
 
-这版修正了《中立视角》的对白错位、报道漏句和部分用词，也补上若干游戏界面和确认框的中文。索德兰和《里齐亚》包含本轮核实的补译条目。旧《里齐亚》存档不在适配范围内。
+这版集中校订《中立视角》的对白、报道和选项，补译了部分资源与动作提示，并把 Palantor 统一译为「帕兰托尔」。旧《里齐亚》存档不在适配范围内。
 
-[下载 Suzerain-Zh-CN.cmd](https://github.com/PRC1978/Suzerain-zh-CN/releases/download/v0.5.2/Suzerain-Zh-CN.cmd) · [0.5.2 发布说明](https://github.com/PRC1978/Suzerain-zh-CN/releases/tag/v0.5.2)
+[下载 Suzerain-Zh-CN.cmd](https://github.com/PRC1978/Suzerain-zh-CN/releases/download/v0.5.3/Suzerain-Zh-CN.cmd) · [0.5.3 发布说明](https://github.com/PRC1978/Suzerain-zh-CN/releases/tag/v0.5.3)
 
 汉化在这里免费提供。项目译文按 CC BY-NC-SA 4.0 授权。
 
@@ -16,7 +16,7 @@
 - **2　还原原版**。用之前保存的原版备份还原，可以离线运行。
 - **3　退出**。关闭安装器。
 
-从 0.5.0 升级可以直接选 `1`。装过 R4 或其他汉化的话，先用对应的安装器还原。请保留游戏目录里的 `_patch_backup`。 [安装细节](docs/V4_PREVIEW.md)
+已装 0.5.0 至 0.5.2 的玩家可以直接选 `1` 更新。装过 R4 或其他汉化的话，先用对应的安装器还原。请保留游戏目录里的 `_patch_backup`。 [安装细节](docs/V4_PREVIEW.md)
 
 如果你玩的还是 **3.1.0 Build 175**，请用 [原项目的 3.1.0 安装说明](https://github.com/UCAS-ZTC/Suzerain-zh-CN-Completion#安装与还原)。
 
