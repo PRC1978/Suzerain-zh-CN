@@ -10,7 +10,7 @@ $ErrorActionPreference = 'Stop'
 $sourceRoot = Split-Path -Parent $PSScriptRoot
 $game = Resolve-GameRoot -ProvidedRoot $GameRoot
 Assert-GameClosed -ResolvedGameRoot $game
-$package = Join-Path $sourceRoot 'out\Suzerain_CN_4.0.0_R5'
+$package = Join-Path $sourceRoot 'out\Suzerain_CN_0.5.0'
 
 if ($Restore) {
     $restoreScript = Join-Path $package 'restore.ps1'

@@ -13,6 +13,7 @@ from tools.v4_database import AA_REL, DATABASE, game_assets_from, safe_pair, sav
 
 
 TRANSLATIONS = ROOT / 'data' / 'tm' / 'v4_neutral_lens_preview.json'
+PATCH_VERSION = '0.5.0'
 
 
 def build_database(game, output):
@@ -71,7 +72,8 @@ def main():
         subprocess.run([sys.executable, '-I', str(ROOT / 'build_native_ui.py'),
                         '--game', str(game), '--out', str(native)], check=True)
         package = workspace / 'package'
-        write_pack(game, [payload, native], package, README + '\n此预览包包含剧情、资料与原生界面汉化。\n', revision=5)
+        write_pack(game, [payload, native], package, README + '\n此版本包含剧情、资料与原生界面汉化。\n',
+                   revision=5, patch_version=PATCH_VERSION)
         package.rename(output)
     print(f'Verified {count:,} translated fields. Package: {output}')
 

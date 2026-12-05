@@ -15,7 +15,7 @@ param(
 )
 
 $officialSha256 = '86815F28FE0B3D80989755F787A9716608DDFE73102F4245B04B40A6C8F537EF'
-$releasePage = 'https://github.com/PRC1978/Suzerain-zh-CN-Completion/releases/tag/v4.0.0-r4'
+$releasePage = 'https://github.com/PRC1978/Suzerain-zh-CN/releases/tag/v4.0.0-r4'
 $stagedZip = $null
 $archiveStream = $null
 

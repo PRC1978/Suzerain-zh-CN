@@ -310,7 +310,7 @@ def previous_entries(manifest_path):
     return result
 
 
-def write_pack(game, roots, stage, readme, previous_manifest=None, revision=4):
+def write_pack(game, roots, stage, readme, previous_manifest=None, revision=4, patch_version=None):
     previous = previous_entries(previous_manifest)
     payloads = {}
     for root in roots:
@@ -361,6 +361,8 @@ def write_pack(game, roots, stage, readme, previous_manifest=None, revision=4):
         'support': {'platform': 'Windows Steam', 'game_name': 'Suzerain', 'installdir': 'Suzerain'},
         'files': [files[relative] for relative in sorted(files)],
     }
+    if patch_version:
+        manifest['patch_version'] = patch_version
     (stage / 'patch_manifest.json').write_text(json.dumps(manifest, ensure_ascii=False, indent=2) + '\n', encoding='utf-8-sig')
     write_scripts(stage)
     (stage / 'README.txt').write_text(readme, encoding='utf-8-sig', newline='\r\n')
