@@ -73,9 +73,10 @@ function Invoke-Launcher {
     Write-Host 'Suzerain 简体中文补丁'
     Write-Host '1  安装/更新'
     Write-Host '2  还原原版'
-    $choice = Read-Host '请输入 1 或 2，直接回车退出'
-    if (-not $choice) { return }
-    if ($choice -notin @('1', '2')) { throw '请输入 1 或 2。' }
+    Write-Host '3  退出'
+    $choice = Read-Host '请选择操作'
+    if (-not $choice -or $choice -eq '3') { exit 3 }
+    if ($choice -notin @('1', '2')) { throw '请输入 1、2 或 3。' }
 
     $GameRoot = Resolve-GameRoot -ProvidedRoot $env:SUZERAIN_GAME_ROOT
     Assert-GameClosed -ResolvedGameRoot $GameRoot

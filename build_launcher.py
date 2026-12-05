@@ -12,6 +12,7 @@ setlocal
 set "SUZERAIN_LAUNCHER=%~f0"
 powershell.exe -NoProfile -ExecutionPolicy Bypass -Command "$file=[IO.File]::ReadAllText($env:SUZERAIN_LAUNCHER); $parts=$file -split '(?m)^# BEGIN POWERSHELL\r?$',2; if ($parts.Count -ne 2) { exit 1 }; & ([ScriptBlock]::Create($parts[1]))"
 set "RESULT=%ERRORLEVEL%"
+if "%RESULT%"=="3" exit /b 0
 pause
 exit /b %RESULT%
 # BEGIN POWERSHELL
