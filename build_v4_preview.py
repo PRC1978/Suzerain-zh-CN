@@ -3,6 +3,7 @@
 import argparse
 import base64
 import hashlib
+import io
 import json
 import re
 import struct
@@ -17,8 +18,18 @@ from tools.v4_database import AA_REL, DATABASE, game_assets_from, safe_pair, sav
 
 
 TRANSLATIONS = ROOT / 'data' / 'tm' / 'v4_neutral_lens_preview.json'
-PATCH_VERSION = '0.5.8'
-PATCH_REVISION = 13
+PATCH_VERSION = '0.5.9'
+PATCH_REVISION = 14
+REPORT_HEADERS = {
+    'c215fb8b197dc75c1945f9903f831585.bundle': (
+        'E8860152F41D24999E7C740CF0B179A6A1B9F86639663480BA4DBFF30BDAEC0A',
+        {'logo_archived_TNL': -4882446388991209123},
+    ),
+    'f8b1f95c54a9b060ae4930e5a711b60e.bundle': (
+        'E2CCAF92ADF7E35A89C6FD4B84389D09F7DED807B77BD84E81C52E800CA1A4DF',
+        {'logo_confidential': -1542697422381668484, 'logo_confidential_TNL': -6298338654112099760},
+    ),
+}
 
 
 def build_database(game, output, plan=None):
@@ -110,10 +121,57 @@ def build_scene(source, output, plan):
     return len(plan['fields'])
 
 
+def replace_texture_stream(env, stream, original, data):
+    from UnityPy.streams.EndianBinaryReader import EndianBinaryReader_Memoryview
+
+    name = stream.path.rsplit('/', 1)[-1]
+    old_reader = env.file.files[name]
+    raw = old_reader.bytes
+    offset = stream.offset
+    if len(data) != stream.size or raw[offset:offset + stream.size] != original:
+        raise ValueError(f'Texture stream changed: {name}:{offset}')
+    new_reader = EndianBinaryReader_Memoryview(raw[:offset] + data + raw[offset + stream.size:])
+    for attribute in ('flags', 'name', 'path'):
+        if hasattr(old_reader, attribute):
+            setattr(new_reader, attribute, getattr(old_reader, attribute))
+    env.file.files[name] = new_reader
+
+
+def build_report_headers(source, output, textures, images):
+    from PIL import Image
+    from UnityPy.export.Texture2DConverter import image_to_texture2d
+
+    env, _ = game_assets_from(source)
+    objects = {obj.path_id: obj for obj in env.objects if obj.type.name == 'Texture2D'}
+    encoded_by_id = {}
+    for name, path_id in textures.items():
+        obj = objects[path_id]
+        texture = obj.read()
+        png = base64.b64decode(images[name], validate=True)
+        with Image.open(io.BytesIO(png), formats=('PNG',)) as image:
+            if texture.m_Name != name or image.size != (texture.m_Width, texture.m_Height):
+                raise ValueError(f'Report header name or dimensions differ: {name}')
+            data, texture_format = image_to_texture2d(
+                image, texture.m_TextureFormat, obj.platform, texture.m_PlatformBlob)
+        if texture_format != texture.m_TextureFormat or texture.m_MipCount != 1:
+            raise ValueError(f'Report header format differs: {name}')
+        replace_texture_stream(env, texture.m_StreamData, bytes(texture.get_image_data()), data)
+        encoded_by_id[path_id] = data
+
+    save_bundle(env, output, packer='original')
+    rebuilt, _ = game_assets_from(output)
+    verified = {
+        obj.path_id: bytes(obj.read().get_image_data())
+        for obj in rebuilt.objects
+        if obj.type.name == 'Texture2D' and obj.path_id in encoded_by_id
+    }
+    if verified != encoded_by_id:
+        raise ValueError(f'Rebuilt report headers differ: {source.name}')
+
+
 def build_map(source, output, plan):
     from texture2ddecoder import unpack_unity_crunch
     from UnityPy.enums import TextureFormat
-    from UnityPy.streams.EndianBinaryReader import EndianBinaryReader_Memoryview
 
     if sha256_file(source) != plan['base_sha256']:
         raise ValueError(f'Map bundle differs from the supported original: {source.name}')
@@ -147,17 +205,7 @@ def build_map(source, output, plan):
 
     stream = texture.m_StreamData
     if original_format == plain_format and stream.path and stream.size == len(data):
-        name = stream.path.rsplit('/', 1)[-1]
-        old_reader = env.file.files[name]
-        raw = old_reader.bytes
-        offset = stream.offset
-        if raw[offset:offset + stream.size] != original:
-            raise ValueError(f'Map texture stream changed: {source.name}')
-        new_reader = EndianBinaryReader_Memoryview(raw[:offset] + data + raw[offset + stream.size:])
-        for attribute in ('flags', 'name', 'path'):
-            if hasattr(old_reader, attribute):
-                setattr(new_reader, attribute, getattr(old_reader, attribute))
-        env.file.files[name] = new_reader
+        replace_texture_stream(env, stream, original, data)
     else:
         texture.image_data = bytes(data)
         texture.m_CompleteImageSize = len(data)
@@ -170,7 +218,7 @@ def build_map(source, output, plan):
         raise ValueError(f'Rebuilt map differs from the verified translation: {source.name}')
 
 
-def map_original(relative, game, game_source, expected):
+def texture_original(relative, game, game_source, expected):
     staged = game / relative
     if staged.is_file():
         return staged
@@ -182,7 +230,7 @@ def map_original(relative, game, game_source, expected):
             candidate = backup / relative
             if candidate.is_file() and sha256_file(candidate) == expected:
                 return candidate
-    raise ValueError(f'Original map not found: {relative.name}')
+    raise ValueError(f'Original texture bundle not found: {relative.name}')
 
 
 def main():
@@ -190,7 +238,7 @@ def main():
     parser.add_argument('--game', type=Path, required=True, help='Clean Steam 4.0.0 game directory')
     parser.add_argument('--out', type=Path, required=True, help='New package directory outside the game')
     parser.add_argument('--previous-manifest', type=Path, help='Verified manifest of the installed patch')
-    parser.add_argument('--scene-source', type=Path, help='Installed game directory for additional scene and map bundles')
+    parser.add_argument('--scene-source', type=Path, help='Installed game directory for additional scene and texture bundles')
     args = parser.parse_args()
     game, output = args.game.resolve(), args.out.resolve()
     if output.exists() or output.is_relative_to(game):
@@ -218,9 +266,16 @@ def main():
             if re.fullmatch(r'[a-f0-9]{32}\.bundle', bundle) is None or bundle in plan['scenes'] or bundle == DATABASE:
                 raise ValueError(f'Invalid map bundle name: {bundle}')
             relative = Path(AA_REL) / bundle
-            source = map_original(relative, game, args.scene_source, overlay['base_sha256'])
+            source = texture_original(relative, game, args.scene_source, overlay['base_sha256'])
             extra_originals[relative] = source
             build_map(source, payload / relative, overlay)
+        for bundle, (expected, textures) in REPORT_HEADERS.items():
+            relative = Path(AA_REL) / bundle
+            source = texture_original(relative, game, args.scene_source, expected)
+            if sha256_file(source) != expected:
+                raise ValueError(f'Report header bundle differs from the supported original: {source.name}')
+            extra_originals[relative] = source
+            build_report_headers(source, payload / relative, textures, plan['report_headers'])
         native = workspace / 'native'
         subprocess.run([sys.executable, '-I', str(ROOT / 'build_native_ui.py'),
                         '--game', str(game), '--out', str(native)], check=True)
@@ -229,7 +284,7 @@ def main():
                    previous_manifest=args.previous_manifest, revision=PATCH_REVISION, patch_version=PATCH_VERSION,
                    extra_originals=extra_originals)
         package.rename(output)
-    print(f'Verified {count:,} translated fields and {len(maps)} map bundles. Package: {output}')
+    print(f'Verified {count:,} translated fields, {len(maps)} map bundles, and 3 report headers. Package: {output}')
 
 
 if __name__ == '__main__':

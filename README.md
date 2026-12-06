@@ -1,10 +1,10 @@
 # Suzerain 简体中文补丁
 
-汉化补丁 **0.5.8** 适用于 **Windows Steam 4.0.0（Build 27088448）**。
+汉化补丁 **0.5.9** 适用于 **Windows Steam 4.0.0（Build 27088448）**。
 
-这版补译读档页和存档类型，恢复 53 份地图资源的中英双语地名，并为《中立视角》百科的 11 条组织记录补回英文原名。
+这版校订《中立视角》的新闻简报、播出反馈和节目选题，汉化简报页眉印章，并补上地图中的「埃约科特」。
 
-[下载 Suzerain-Zh-CN.cmd](https://github.com/PRC1978/Suzerain-zh-CN/releases/download/v0.5.8/Suzerain-Zh-CN.cmd) · [0.5.8 发布说明](https://github.com/PRC1978/Suzerain-zh-CN/releases/tag/v0.5.8)
+[下载 Suzerain-Zh-CN.cmd](https://github.com/PRC1978/Suzerain-zh-CN/releases/download/v0.5.9/Suzerain-Zh-CN.cmd) · [0.5.9 发布说明](https://github.com/PRC1978/Suzerain-zh-CN/releases/tag/v0.5.9)
 
 汉化在这里免费提供。项目译文按 CC BY-NC-SA 4.0 授权。
 

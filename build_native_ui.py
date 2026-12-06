@@ -14,8 +14,8 @@ import pefile
 ASSEMBLY = Path('GameAssembly.dll')
 METADATA = Path('Suzerain_Data', 'il2cpp_data', 'Metadata', 'global-metadata.dat')
 SOURCE_METADATA_SHA256 = 'fb89304ed9d19cc9cea60f9487aa5228cb53837964e0bb81d8051382be506722'
-OUTPUT_ASSEMBLY_SHA256 = '4892c35d23fd80d2d778988a46cbc1d200183a7071ee13c5b3ee2e5d69bde2d7'
-OUTPUT_METADATA_SHA256 = '15f83a2e4d37898300b0a37e3f8ffdbb9319682facde9eb98d640b3506989790'
+OUTPUT_ASSEMBLY_SHA256 = 'aa0878f4e67c97410af497b68b443a1727e4aa88589946e6df8bacbbcc006f07'
+OUTPUT_METADATA_SHA256 = '6b8f4f68273f393b61eeaff47477dd8c264e4b84418c626ad06f60b7991d56a9'
 
 
 
@@ -495,6 +495,29 @@ def localize_confirmations(original, metadata):
                             for method, label, call, target, _, _ in changed]
 
 
+def country_leader_display(rva):
+    english = 'Prime Minister Patricio Alvarez'
+    chinese = '帕特里西奥·阿尔瓦雷斯总理'
+    getter = 0x216A910
+    # Compare the saved display value exactly. Other leaders still use the original getter.
+    fallback = rva + 96
+    source_text = rva + 101
+    target_text = source_text + 2 * len(english)
+    stub = (
+        b'\x48\x8b\x41\x60\x48\x85\xc0\x0f\x84' + relative(rva + 13, fallback)
+        + b'\x4c\x8b\x50\x18\x4d\x85\xd2\x0f\x84' + relative(rva + 26, fallback)
+        + b'\x41\x83\x7a\x10' + bytes([len(english)])
+        + b'\x0f\x85' + relative(rva + 37, fallback)
+        + b'\x49\x83\xc2\x14\x4c\x8d\x1d' + relative(rva + 48, source_text)
+        + b'\xba' + struct.pack('<I', len(english))
+        + b'\x41\x0f\xb7\x02\x66\x41\x3b\x03\x0f\x85' + relative(rva + 67, fallback)
+        + b'\x49\x83\xc2\x02\x49\x83\xc3\x02\xff\xca\x75\xe6'
+    )
+    assert len(stub) == 79
+    return (stub + text_loader(rva + 79, target_text, len(chinese))
+            + b'\xe9' + relative(source_text, getter) + (english + chinese).encode('utf-16-le'))
+
+
 def localize_save_menu(original):
     pe = pefile.PE(data=original, fast_load=True)
     opt = pe.OPTIONAL_HEADER
@@ -537,6 +560,8 @@ def localize_save_menu(original):
     payload = (text_loader(start, load_title_rva, 2) + save_type_stub + '读档'.encode('utf-16-le') + records
                + story_stub + text_loader(rizia_loader, story_words, 3)
                + text_loader(sordland_loader, story_words + 6, 3) + '里齐亚索德兰'.encode('utf-16-le'))
+    leader_rva = start + len(payload)
+    payload += country_leader_display(leader_rva)
     assert len(payload) <= min(opt.FileAlignment, opt.SectionAlignment)
     patched = bytearray(original)
     struct.pack_into('<8sIIIIIIHHI', patched, header, b'.suzui', len(payload), start,
@@ -561,6 +586,10 @@ def localize_save_menu(original):
         assert pe.get_data(call, 5) == b'\xe8' + relative(call + 5, STRING_LOCALIZE)
         offset = pe.get_offset_from_rva(call)
         patched[offset:offset + 5] = b'\xe8' + relative(call + 5, story_rva)
+    leader_call = 0x821455
+    assert pe.get_data(leader_call - 6, 11) == b'\x48\x8b\xcf\x48\x8b\xd8\xe8' + relative(leader_call + 5, 0x216A910)
+    offset = pe.get_offset_from_rva(leader_call)
+    patched[offset:offset + 5] = b'\xe8' + relative(leader_call + 5, leader_rva)
     rebuilt = pefile.PE(data=bytes(patched), fast_load=True)
     assert [s.__pack__() for s in rebuilt.sections[:-1]] == [s.__pack__() for s in pe.sections]
     assert rebuilt.get_data(start, len(payload)) == payload
