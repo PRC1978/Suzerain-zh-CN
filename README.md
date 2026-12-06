@@ -1,10 +1,10 @@
 # Suzerain 简体中文补丁
 
-汉化补丁 **0.5.7** 适用于 **Windows Steam 4.0.0（Build 27088448）**。
+汉化补丁 **0.5.8** 适用于 **Windows Steam 4.0.0（Build 27088448）**。
 
-这版恢复了启动警告、设置和游戏内窗口的场景译文，沿用此前的剧情、地图地点及百科汉化。旧《里齐亚》存档不在适配范围内。
+这版补译读档页和存档类型，恢复 53 份地图资源的中英双语地名，并为《中立视角》百科的 11 条组织记录补回英文原名。
 
-[下载 Suzerain-Zh-CN.cmd](https://github.com/PRC1978/Suzerain-zh-CN/releases/download/v0.5.7/Suzerain-Zh-CN.cmd) · [0.5.7 发布说明](https://github.com/PRC1978/Suzerain-zh-CN/releases/tag/v0.5.7)
+[下载 Suzerain-Zh-CN.cmd](https://github.com/PRC1978/Suzerain-zh-CN/releases/download/v0.5.8/Suzerain-Zh-CN.cmd) · [0.5.8 发布说明](https://github.com/PRC1978/Suzerain-zh-CN/releases/tag/v0.5.8)
 
 汉化在这里免费提供。项目译文按 CC BY-NC-SA 4.0 授权。
 
@@ -17,7 +17,7 @@
 - **3　退出**。关闭安装器。
 - **4　安装/更新（大陆加速）**。优先从加速线路下载。进度条显示百分比和下载量。
 
-请重新下载新版安装器来使用修复后的还原功能。请保留游戏目录里的 `_patch_backup`。 [安装细节](docs/V4_PREVIEW.md)
+建议使用本版发布页的安装器更新。请保留游戏目录里的 `_patch_backup`。 [安装细节](docs/V4_PREVIEW.md)
 
 如果你玩的还是 **3.1.0 Build 175**，请用 [原项目的 3.1.0 安装说明](https://github.com/UCAS-ZTC/Suzerain-zh-CN-Completion#安装与还原)。
 

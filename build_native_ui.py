@@ -14,8 +14,8 @@ import pefile
 ASSEMBLY = Path('GameAssembly.dll')
 METADATA = Path('Suzerain_Data', 'il2cpp_data', 'Metadata', 'global-metadata.dat')
 SOURCE_METADATA_SHA256 = 'fb89304ed9d19cc9cea60f9487aa5228cb53837964e0bb81d8051382be506722'
-OUTPUT_ASSEMBLY_SHA256 = '6ecf663b829af945bde3bca93a47845364af5b8091da2ce39f507486537523f7'
-OUTPUT_METADATA_SHA256 = '1cb8258bd6a57b205207d0f0fe588e86e44fb8d4b7f2647cbed11fbb0b4b0ca5'
+OUTPUT_ASSEMBLY_SHA256 = '4892c35d23fd80d2d778988a46cbc1d200183a7071ee13c5b3ee2e5d69bde2d7'
+OUTPUT_METADATA_SHA256 = '15f83a2e4d37898300b0a37e3f8ffdbb9319682facde9eb98d640b3506989790'
 
 
 
@@ -243,6 +243,13 @@ OPTION_ENUM_SITES = (
 
 
 OPTION_TITLE = '设置'
+LOAD_TITLE_SITES = ((0x5C9637, 0x5C963E), (0x5F0C09, 0x5F0C10))
+SAVE_TYPE_DISPLAY_CALLS = {
+    0x5ED21C: b'\x8b\xcf', 0x613F59: b'\x8b\xcd', 0x615CE0: b'\x8b\xcf',
+    0x6160E1: b'\x8b\xcd', 0x6162BE: b'\x8b\xcd', 0x616661: b'\x8b\xcf',
+}
+SAVE_STORY_TITLE_CALLS = (0x5ED502, 0x60FC45, 0x611398)
+SAVE_TYPE_LABELS = ('自动存档', '', '回合存档', '手动存档', '最终存档', '当前存档')
 
 
 def localize_map_and_options(original):
@@ -488,6 +495,78 @@ def localize_confirmations(original, metadata):
                             for method, label, call, target, _, _ in changed]
 
 
+def localize_save_menu(original):
+    pe = pefile.PE(data=original, fast_load=True)
+    opt = pe.OPTIONAL_HEADER
+    last = pe.sections[-1]
+    header = last.get_file_offset() + 40
+    assert header + 40 <= opt.SizeOfHeaders
+    assert original[header:header + 40] == bytes(40)
+    assert len(original) == last.PointerToRawData + last.SizeOfRawData
+    assert opt.SizeOfImage % opt.SectionAlignment == len(original) % opt.FileAlignment == 0
+    assert pe.get_data(0x428C050, 8) == struct.pack('<Q', 0xA0000001 | (8810 << 1))
+    assert pe.get_data(0x42D2290, 8) == struct.pack('<Q', 0xC00609FB)
+
+    start = opt.SizeOfImage
+    save_type_rva = start + 17
+    load_title_rva = save_type_rva + 44
+    save_types_rva = load_title_rva + 4
+    # SaveFileType 1 is reserved. Preserve the stock handler for that and any unknown value.
+    save_type_stub = (
+        b'\x83\xf9\x05\x0f\x87' + relative(save_type_rva + 9, ENUM_LOCALIZE)
+        + b'\x83\xf9\x01\x0f\x84' + relative(save_type_rva + 18, ENUM_LOCALIZE)
+        + b'\x48\x8d\x15' + relative(save_type_rva + 25, save_types_rva)
+        + b'\x8b\xc1\x48\xc1\xe0\x04'  # rax = rcx * 16
+        + b'\x48\x8d\x4c\x02\x04\x8b\x14\x02'
+        + b'\xe9' + relative(save_type_rva + 44, STRING_NEW_UTF16)
+    )
+    assert len(save_type_stub) == 44
+    records = b''.join(struct.pack('<I', len(label)) + label.encode('utf-16-le').ljust(12, b'\0')
+                       for label in SAVE_TYPE_LABELS)
+    story_rva = save_types_rva + len(records)
+    rizia_loader = story_rva + 31
+    sordland_loader = rizia_loader + 17
+    story_words = sordland_loader + 17
+    story_stub = (
+        b'\x48\x3b\x0d' + relative(story_rva + 7, 0x42863A8)
+        + b'\x0f\x84' + relative(story_rva + 13, rizia_loader)
+        + b'\x48\x3b\x0d' + relative(story_rva + 20, 0x42AE3A8)
+        + b'\x0f\x84' + relative(story_rva + 26, sordland_loader)
+        + b'\xe9' + relative(story_rva + 31, STRING_LOCALIZE)
+    )
+    payload = (text_loader(start, load_title_rva, 2) + save_type_stub + '读档'.encode('utf-16-le') + records
+               + story_stub + text_loader(rizia_loader, story_words, 3)
+               + text_loader(sordland_loader, story_words + 6, 3) + '里齐亚索德兰'.encode('utf-16-le'))
+    assert len(payload) <= min(opt.FileAlignment, opt.SectionAlignment)
+    patched = bytearray(original)
+    struct.pack_into('<8sIIIIIIHHI', patched, header, b'.suzui', len(payload), start,
+                     opt.FileAlignment, len(original), 0, 0, 0, 0, 0x60000020)
+    struct.pack_into('<H', patched, pe.FILE_HEADER.get_field_absolute_offset('NumberOfSections'), len(pe.sections) + 1)
+    struct.pack_into('<I', patched, opt.get_field_absolute_offset('SizeOfImage'), start + opt.SectionAlignment)
+    struct.pack_into('<I', patched, opt.get_field_absolute_offset('SizeOfCode'), opt.SizeOfCode + opt.FileAlignment)
+    patched.extend(payload.ljust(opt.FileAlignment, b'\0'))
+
+    for load, call in LOAD_TITLE_SITES:
+        assert call == load + 7
+        assert pe.get_data(load, 7) == b'\x48\x8b\x0d' + relative(call, 0x428C050)
+        assert pe.get_data(call, 5) == b'\xe8' + relative(call + 5, STRING_LOCALIZE)
+        offset = pe.get_offset_from_rva(call)
+        patched[offset:offset + 5] = b'\xe8' + relative(call + 5, start)
+    for call, move in SAVE_TYPE_DISPLAY_CALLS.items():
+        assert pe.get_data(call - 9, 9) == b'\x48\x8b\x15' + relative(call - 2, 0x42D2290) + move
+        assert pe.get_data(call, 5) == b'\xe8' + relative(call + 5, ENUM_LOCALIZE)
+        offset = pe.get_offset_from_rva(call)
+        patched[offset:offset + 5] = b'\xe8' + relative(call + 5, save_type_rva)
+    for call in SAVE_STORY_TITLE_CALLS:
+        assert pe.get_data(call, 5) == b'\xe8' + relative(call + 5, STRING_LOCALIZE)
+        offset = pe.get_offset_from_rva(call)
+        patched[offset:offset + 5] = b'\xe8' + relative(call + 5, story_rva)
+    rebuilt = pefile.PE(data=bytes(patched), fast_load=True)
+    assert [s.__pack__() for s in rebuilt.sections[:-1]] == [s.__pack__() for s in pe.sections]
+    assert rebuilt.get_data(start, len(payload)) == payload
+    return bytes(patched)
+
+
 def checked_bytes(path, expected):
     data = path.read_bytes()
     if hashlib.sha256(data).hexdigest() != expected:
@@ -548,6 +627,7 @@ def main():
     assembly = localize_map_and_options(assembly)
     assembly = localize_collections(assembly)
     assembly, sites = localize_confirmations(assembly, Meta(metadata))
+    assembly = localize_save_menu(assembly)
     metadata = localize_metadata(metadata, plan)
     if hashlib.sha256(assembly).hexdigest() != OUTPUT_ASSEMBLY_SHA256:
         raise ValueError('Rebuilt GameAssembly.dll differed from the verified QA4 version.')

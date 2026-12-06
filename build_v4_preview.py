@@ -1,12 +1,15 @@
 """Build the source preview's Neutral Lens database and installer from a clean Steam copy."""
 
 import argparse
+import base64
 import hashlib
 import json
 import re
+import struct
 import subprocess
 import sys
 import tempfile
+import zlib
 from pathlib import Path
 
 from pack_v4 import README, ROOT, verify_game, write_pack
@@ -14,8 +17,8 @@ from tools.v4_database import AA_REL, DATABASE, game_assets_from, safe_pair, sav
 
 
 TRANSLATIONS = ROOT / 'data' / 'tm' / 'v4_neutral_lens_preview.json'
-PATCH_VERSION = '0.5.7'
-PATCH_REVISION = 12
+PATCH_VERSION = '0.5.8'
+PATCH_REVISION = 13
 
 
 def build_database(game, output, plan=None):
@@ -107,12 +110,87 @@ def build_scene(source, output, plan):
     return len(plan['fields'])
 
 
+def build_map(source, output, plan):
+    from texture2ddecoder import unpack_unity_crunch
+    from UnityPy.enums import TextureFormat
+    from UnityPy.streams.EndianBinaryReader import EndianBinaryReader_Memoryview
+
+    if sha256_file(source) != plan['base_sha256']:
+        raise ValueError(f'Map bundle differs from the supported original: {source.name}')
+    env, _ = game_assets_from(source)
+    (obj,) = (obj for obj in env.objects
+              if obj.path_id == plan['path_id'] and obj.type.name == 'Texture2D')
+    texture = obj.read()
+    plain_format = TextureFormat(plan['format'])
+    block_size = {TextureFormat.DXT1: 8, TextureFormat.DXT5: 16}[plain_format]
+    original_format = texture.m_TextureFormat
+    if texture.m_Name != plan['name'] or original_format not in (
+            plain_format, TextureFormat.DXT5Crunched):
+        raise ValueError(f'Map texture identity changed: {source.name}')
+    original = bytes(texture.get_image_data())
+    decoded = unpack_unity_crunch(original) if original_format != plain_format else original
+    data = bytearray(decoded)
+    delta = zlib.decompress(base64.b64decode(plan['delta'], validate=True))
+    cursor = previous_end = 0
+    while cursor < len(delta):
+        first_block, block_count = struct.unpack_from('<II', delta, cursor)
+        start = first_block * block_size
+        length = block_count * block_size
+        end = start + length
+        cursor += 8
+        if not length or start < previous_end or end > len(data) or cursor + length > len(delta):
+            raise ValueError(f'Map overlay contains an invalid block range: {source.name}')
+        difference = delta[cursor:cursor + length]
+        data[start:end] = bytes(before ^ change for before, change in zip(data[start:end], difference))
+        previous_end = end
+        cursor += length
+
+    stream = texture.m_StreamData
+    if original_format == plain_format and stream.path and stream.size == len(data):
+        name = stream.path.rsplit('/', 1)[-1]
+        old_reader = env.file.files[name]
+        raw = old_reader.bytes
+        offset = stream.offset
+        if raw[offset:offset + stream.size] != original:
+            raise ValueError(f'Map texture stream changed: {source.name}')
+        new_reader = EndianBinaryReader_Memoryview(raw[:offset] + data + raw[offset + stream.size:])
+        for attribute in ('flags', 'name', 'path'):
+            if hasattr(old_reader, attribute):
+                setattr(new_reader, attribute, getattr(old_reader, attribute))
+        env.file.files[name] = new_reader
+    else:
+        texture.image_data = bytes(data)
+        texture.m_CompleteImageSize = len(data)
+        texture.m_TextureFormat = plain_format
+        stream.path, stream.offset, stream.size = '', 0, 0
+        texture.save()
+
+    save_bundle(env, output, packer='original')
+    if sha256_file(output) != plan['patched_sha256']:
+        raise ValueError(f'Rebuilt map differs from the verified translation: {source.name}')
+
+
+def map_original(relative, game, game_source, expected):
+    staged = game / relative
+    if staged.is_file():
+        return staged
+    if game_source:
+        installed = game_source / relative
+        if installed.is_file() and sha256_file(installed) == expected:
+            return installed
+        for backup in sorted((game_source / '_patch_backup').glob('zh-cn-v4_*'), reverse=True):
+            candidate = backup / relative
+            if candidate.is_file() and sha256_file(candidate) == expected:
+                return candidate
+    raise ValueError(f'Original map not found: {relative.name}')
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument('--game', type=Path, required=True, help='Clean Steam 4.0.0 game directory')
     parser.add_argument('--out', type=Path, required=True, help='New package directory outside the game')
     parser.add_argument('--previous-manifest', type=Path, help='Verified manifest of the installed patch')
-    parser.add_argument('--scene-source', type=Path, help='Game directory containing additional scene bundles')
+    parser.add_argument('--scene-source', type=Path, help='Installed game directory for additional scene and map bundles')
     args = parser.parse_args()
     game, output = args.game.resolve(), args.out.resolve()
     if output.exists() or output.is_relative_to(game):
@@ -135,6 +213,14 @@ def main():
                 source = args.scene_source / relative
                 extra_originals[relative] = source
             count += build_scene(source, payload / relative, scene)
+        maps = plan['map_overlays']
+        for bundle, overlay in maps.items():
+            if re.fullmatch(r'[a-f0-9]{32}\.bundle', bundle) is None or bundle in plan['scenes'] or bundle == DATABASE:
+                raise ValueError(f'Invalid map bundle name: {bundle}')
+            relative = Path(AA_REL) / bundle
+            source = map_original(relative, game, args.scene_source, overlay['base_sha256'])
+            extra_originals[relative] = source
+            build_map(source, payload / relative, overlay)
         native = workspace / 'native'
         subprocess.run([sys.executable, '-I', str(ROOT / 'build_native_ui.py'),
                         '--game', str(game), '--out', str(native)], check=True)
@@ -143,7 +229,7 @@ def main():
                    previous_manifest=args.previous_manifest, revision=PATCH_REVISION, patch_version=PATCH_VERSION,
                    extra_originals=extra_originals)
         package.rename(output)
-    print(f'Verified {count:,} translated fields. Package: {output}')
+    print(f'Verified {count:,} translated fields and {len(maps)} map bundles. Package: {output}')
 
 
 if __name__ == '__main__':

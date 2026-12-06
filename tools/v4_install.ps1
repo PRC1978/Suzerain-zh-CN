@@ -13,7 +13,7 @@ $ErrorActionPreference = 'Stop'
 $sourceRoot = Split-Path -Parent $PSScriptRoot
 $game = Resolve-GameRoot -ProvidedRoot $GameRoot
 Assert-GameClosed -ResolvedGameRoot $game
-$package = if ($Out) { $Out } else { Join-Path $sourceRoot 'out\Suzerain_CN_0.5.7' }
+$package = if ($Out) { $Out } else { Join-Path $sourceRoot 'out\Suzerain_CN_0.5.8' }
 if ($Restore -and $BuildOnly) { throw '安装构建和还原需要分别运行。' }
 
 if ($Restore) {
@@ -78,7 +78,7 @@ raise SystemExit(0 if available else 1)
     }
     & $python -X utf8 (Join-Path $sourceRoot 'build_v4_preview.py') @buildArgs
     if ($LASTEXITCODE -ne 0) {
-        throw '构建失败。此预览需要原版游戏文件。若已安装旧汉化，请先使用旧安装器还原。'
+        throw '构建失败。请检查上方的错误。手动构建需要原版游戏文件。'
     }
 }
 

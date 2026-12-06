@@ -174,13 +174,15 @@ function Invoke-Launcher {
             return
         }
 
+        $backups = @(Get-BackupDirectories $GameRoot)
         foreach ($file in $manifest.files) {
             Assert-SafeEntry $file
             $target = Join-Path $GameRoot $file.relative_path
             $name = [IO.Path]::GetFileName($target)
             if (-not (Test-FileLP $target)) { throw "缺少游戏文件：$name。请在 Steam 验证游戏文件完整性后重试。" }
             $current = Get-HashLP $target
-            if ($current -notin @($file.original_sha256, $file.patched_sha256, $file.previous_sha256)) {
+            if ($current -notin @($file.original_sha256, $file.patched_sha256, $file.previous_sha256) -and
+                -not (Find-OriginalBackup $file $backups)) {
                 throw "游戏文件与受支持版本不符：$name。请先用原补丁还原，或在 Steam 验证游戏文件完整性后重试。未写入游戏文件。"
             }
         }
@@ -201,7 +203,7 @@ function Invoke-Launcher {
             $previous = if ($cached) { $cached.Path } else { Join-Path $workspace 'previous.json' }
             Copy-OriginalInputs $GameRoot $original
             if (-not $cached) { $legacy | ConvertTo-Json -Depth 8 | Set-Content -LiteralPath $previous -Encoding UTF8 }
-            Write-Host "正在取得汉化 $($release.Tag) 并在本机构建。"
+            Write-Host "正在获取汉化 $($release.Tag)。下载校验完成后，将在本机构建补丁。"
             Get-ReleaseSource $release $source
             & (Join-Path $source 'tools/v4_install.ps1') -GameRoot $original -BuildOnly -Out $package -PreviousManifest $previous
             $next = Get-Content -LiteralPath (Join-Path $package 'patch_manifest.json') -Raw -Encoding UTF8 | ConvertFrom-Json
