@@ -55,6 +55,9 @@ function Assert-SafeEntry($file) {
     if ($file.previous_sha256 -and $file.previous_sha256 -notmatch '^[a-f0-9]{64}$') {
         throw "Invalid previous patch hash: $p"
     }
+    if ($file.compatible_sha256 -and @($file.compatible_sha256 | Where-Object { $_ -notmatch '^[a-f0-9]{64}$' }).Count) {
+        throw "Invalid compatible patch hash: $p"
+    }
 }
 
 function Get-BackupDirectories([string]$GameDirectory) {
@@ -132,7 +135,8 @@ Invoke-Exclusive {
         if ((Get-HashLP $source) -ne $file.patched_sha256) { throw "Patch payload hash mismatch: $source" }
         $current = Get-HashLP $target
         if ($current -ne $file.original_sha256) {
-            if ($current -ne $file.patched_sha256 -and $current -ne $file.previous_sha256) {
+            if ($current -ne $file.patched_sha256 -and $current -ne $file.previous_sha256 -and
+                $current -notin @($file.compatible_sha256)) {
                 throw "Unexpected game file hash: $target"
             }
             if (-not (Find-OriginalBackup $file $backups)) { throw "Missing verified original backup: $target" }
@@ -195,7 +199,7 @@ foreach ($file in $manifest.files) {
     $hash = if (Test-FileLP $target) { Get-HashLP $target }
     if ($hash -eq $file.patched_sha256) { $summary.Current++ }
     elseif ($hash -eq $file.original_sha256) { $summary.Original++ }
-    elseif ($hash -and $hash -eq $file.previous_sha256) { $summary.Previous++ }
+    elseif ($hash -and ($hash -eq $file.previous_sha256 -or $hash -in @($file.compatible_sha256))) { $summary.Previous++ }
     else {
         $summary.Unknown++
         Write-Host "文件缺失或来自其他版本：$($file.relative_path)" -ForegroundColor Yellow
@@ -332,7 +336,8 @@ def previous_entries(manifest_path):
     return result
 
 
-def write_pack(game, roots, stage, readme, previous_manifest=None, revision=4, patch_version=None, *, extra_originals=None):
+def write_pack(game, roots, stage, readme, previous_manifest=None, revision=4, patch_version=None, *,
+               extra_originals=None, compatible_hashes=None):
     previous = previous_entries(previous_manifest)
     payloads = {}
     for root in roots:
@@ -373,6 +378,12 @@ def write_pack(game, roots, stage, readme, previous_manifest=None, revision=4, p
         }
         if previous_hash != original_hash and previous_hash != patched_hash:
             files[relative]['previous_sha256'] = previous_hash
+        compatible = sorted(set((compatible_hashes or {}).get(str(relative), ()))
+                            - {original_hash, patched_hash, files[relative].get('previous_sha256')})
+        if any(re.fullmatch(r'[0-9A-F]{64}', digest) is None for digest in compatible):
+            raise ValueError(f'Invalid compatible patch hash: {relative}')
+        if compatible:
+            files[relative]['compatible_sha256'] = compatible
     if not files:
         raise ValueError('No changed payload files')
     manifest = {

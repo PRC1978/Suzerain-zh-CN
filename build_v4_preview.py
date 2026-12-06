@@ -18,8 +18,8 @@ from tools.v4_database import AA_REL, DATABASE, game_assets_from, safe_pair, sav
 
 
 TRANSLATIONS = ROOT / 'data' / 'tm' / 'v4_neutral_lens_preview.json'
-PATCH_VERSION = '0.5.9'
-PATCH_REVISION = 14
+PATCH_VERSION = '0.5.10'
+PATCH_REVISION = 15
 REPORT_HEADERS = {
     'c215fb8b197dc75c1945f9903f831585.bundle': (
         'E8860152F41D24999E7C740CF0B179A6A1B9F86639663480BA4DBFF30BDAEC0A',
@@ -250,9 +250,22 @@ def main():
         workspace = Path(workspace)
         payload = workspace / 'payload'
         plan = json.loads(TRANSLATIONS.read_text(encoding='utf-8-sig'))
+        scenes = plan.get('scenes', {})
+        maps = plan['map_overlays']
+        total = 3 + len(scenes) + len(maps) + len(REPORT_HEADERS)
+        completed = 0
+
+        def progress(label):
+            filled = 20 * completed // total
+            bar = '#' * filled + '-' * (20 - filled)
+            print(f'[{bar}] {completed}/{total}  {label}', flush=True)
+
+        progress('正在构建并校验剧情和简报数据库')
         count = build_database(game, payload / AA_REL / DATABASE, plan)
+        completed += 1
         extra_originals = {}
-        for bundle, scene in plan.get('scenes', {}).items():
+        for index, (bundle, scene) in enumerate(scenes.items(), 1):
+            progress(f'正在处理界面场景 {index}/{len(scenes)}')
             if re.fullmatch(r'[a-f0-9]{32}\.bundle', bundle) is None or bundle == DATABASE:
                 raise ValueError(f'Invalid scene bundle name: {bundle}')
             relative = Path(AA_REL) / bundle
@@ -261,14 +274,18 @@ def main():
                 source = args.scene_source / relative
                 extra_originals[relative] = source
             count += build_scene(source, payload / relative, scene)
-        maps = plan['map_overlays']
-        for bundle, overlay in maps.items():
-            if re.fullmatch(r'[a-f0-9]{32}\.bundle', bundle) is None or bundle in plan['scenes'] or bundle == DATABASE:
+            completed += 1
+        for index, (bundle, overlay) in enumerate(maps.items(), 1):
+            if index == 1 or (index - 1) % 5 == 0 or index == len(maps):
+                progress(f'正在处理地图 {index}/{len(maps)}')
+            if re.fullmatch(r'[a-f0-9]{32}\.bundle', bundle) is None or bundle in scenes or bundle == DATABASE:
                 raise ValueError(f'Invalid map bundle name: {bundle}')
             relative = Path(AA_REL) / bundle
             source = texture_original(relative, game, args.scene_source, overlay['base_sha256'])
             extra_originals[relative] = source
             build_map(source, payload / relative, overlay)
+            completed += 1
+        progress('正在处理并校验简报页眉印章')
         for bundle, (expected, textures) in REPORT_HEADERS.items():
             relative = Path(AA_REL) / bundle
             source = texture_original(relative, game, args.scene_source, expected)
@@ -276,14 +293,20 @@ def main():
                 raise ValueError(f'Report header bundle differs from the supported original: {source.name}')
             extra_originals[relative] = source
             build_report_headers(source, payload / relative, textures, plan['report_headers'])
+            completed += 1
+        progress('正在构建并校验游戏界面汉化')
         native = workspace / 'native'
         subprocess.run([sys.executable, '-I', str(ROOT / 'build_native_ui.py'),
                         '--game', str(game), '--out', str(native)], check=True)
+        completed += 1
+        progress('正在打包并核对文件')
         package = workspace / 'package'
         write_pack(game, [payload, native], package, README + '\n此版本包含剧情、资料与原生界面汉化。\n',
                    previous_manifest=args.previous_manifest, revision=PATCH_REVISION, patch_version=PATCH_VERSION,
-                   extra_originals=extra_originals)
+                   extra_originals=extra_originals, compatible_hashes=plan.get('upgrade_compatible_hashes'))
         package.rename(output)
+        completed += 1
+        progress('补丁构建完成')
     print(f'Verified {count:,} translated fields, {len(maps)} map bundles, and 3 report headers. Package: {output}')
 
 

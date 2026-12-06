@@ -117,7 +117,7 @@ function Get-CachedPackage([string]$Cache) {
             }
         }
     }
-    $candidates | Sort-Object { [int]$_.Data.patch_revision } -Descending | Select-Object -First 1
+    $candidates | Sort-Object { [int]$_.Data.patch_revision }, { $_.Data.built_at } -Descending | Select-Object -First 1
 }
 
 function Copy-OriginalInputs([string]$Game, [string]$Stage) {
@@ -182,6 +182,7 @@ function Invoke-Launcher {
             if (-not (Test-FileLP $target)) { throw "缺少游戏文件：$name。请在 Steam 验证游戏文件完整性后重试。" }
             $current = Get-HashLP $target
             if ($current -notin @($file.original_sha256, $file.patched_sha256, $file.previous_sha256) -and
+                $current -notin @($file.compatible_sha256) -and
                 -not (Find-OriginalBackup $file $backups)) {
                 throw "游戏文件与受支持版本不符：$name。请先用原补丁还原，或在 Steam 验证游戏文件完整性后重试。未写入游戏文件。"
             }
@@ -209,7 +210,7 @@ function Invoke-Launcher {
             $next = Get-Content -LiteralPath (Join-Path $package 'patch_manifest.json') -Raw -Encoding UTF8 | ConvertFrom-Json
             if ($next.patch_revision -ne $release.Revision -or "v$($next.patch_version)" -ne $release.Tag -or
                 $next.steam_buildid -ne $legacy.steam_buildid) { throw '本地构建的版本与发布记录不符。' }
-            $final = Join-Path $cache $release.Tag
+            $final = Join-Path $cache ($release.Tag + '-' + [Guid]::NewGuid().ToString('N'))
             & (Join-Path $package 'install.ps1') -GameRoot $GameRoot -Offline
             [IO.Directory]::Move($package, $final)
             Write-Host "安装/更新成功。当前汉化 $($next.patch_version)。"
